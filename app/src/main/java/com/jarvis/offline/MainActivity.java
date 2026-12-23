@@ -157,6 +157,7 @@ public class MainActivity extends Activity {
         s=s.replaceAll("\\b(sa veut dire|ca veut dire)\\b","ça veut dire");
         s=s.replaceAll("\\b(memorise|memoriser)\\b","mémorise");
         s=s.replaceAll("\\b(rappel moi)\\b","rappelle moi");
+        s=s.replaceAll("(?<=\\d),(?=\\d)",".");
         s=s.replaceAll("[!?.,;:]+"," ").replaceAll("\\s+"," ").trim();
         return s;
     }
