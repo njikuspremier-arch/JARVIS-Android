@@ -41,6 +41,7 @@ public final class MathExpression {
             while (true) {
                 if (eat('*')) v *= power();
                 else if (eat('/')) v /= power();
+                else if (eat('%')) v %= power();
                 else return v;
             }
         }
@@ -63,6 +64,8 @@ public final class MathExpression {
                 int start = pos;
                 while (pos < s.length() && Character.isLetter(s.charAt(pos))) pos++;
                 String fn = s.substring(start, pos);
+                if (fn.equals("pi")) return Math.PI;
+                if (fn.equals("e")) return Math.E;
                 if (!eat('(')) throw new IllegalArgumentException("Fonction attend une parenthèse");
                 double x = expr();
                 if (!eat(')')) throw new IllegalArgumentException("Parenthèse manquante");
