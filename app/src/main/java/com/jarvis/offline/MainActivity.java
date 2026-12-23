@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
         android.graphics.drawable.GradientDrawable halo=shape(Color.rgb(7,28,47),Color.rgb(52,220,250),60);
         halo.setShape(android.graphics.drawable.GradientDrawable.OVAL);orb.setBackground(halo);
         LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(dp(62),dp(62));op.setMargins(0,dp(4),0,dp(3));hero.addView(orb,op);
-        TextView status=new TextView(this);status.setText("SYSTÈME EN LIGNE  •  "+store.learnedCount()+" SAVOIRS");status.setTextColor(Color.rgb(111,190,211));status.setTextSize(10);status.setLetterSpacing(.12f);hero.addView(status);
+        TextView status=new TextView(this);status.setText("SYSTÈME EN LIGNE  •  "+store.learnedCount()+" SAVOIRS PERSONNELS  •  "+OfflineKnowledge.size()+" FICHES");status.setTextColor(Color.rgb(111,190,211));status.setTextSize(10);status.setLetterSpacing(.12f);hero.addView(status);
         root.addView(hero);
 
         historyPanel=new LinearLayout(this);historyPanel.setOrientation(1);historyPanel.setPadding(dp(8),dp(4),dp(8),dp(4));
@@ -233,8 +233,9 @@ public class MainActivity extends Activity {
         if(s.contains("rappelle ma note")){reply(getSharedPreferences("jarvis_memory",0).getString("note","Aucune note enregistrée."));return;}
         if(s.contains("aide")||s.contains("capacités")){reply("Je peux : discuter par règles et savoir embarqué, calculer avec fonctions, mémoriser une note, donner date/heure, lancer certaines apps, utiliser le micro ponctuel ou tenter l'écoute Hey Jarvis avec le modèle Vosk téléchargé. Je ne suis pas encore un grand modèle de langage complet.");return;}
         if(s.startsWith("ouvre ")||s.startsWith("lance ")){openApp(s.replaceFirst("^(ouvre|lance)\\s+",""));return;}
-        String q=knowledge(s);if(q!=null){reply(q);return;}
         if(s.startsWith("calcule ")||s.startsWith("calcul ")||s.startsWith("combien font ")||s.startsWith("résous ")||s.startsWith("resous ")||s.matches(".*[0-9].*[+*/x×÷^()-].*[0-9].*")||s.matches(".*(sqrt|sin|cos|tan|log|ln|exp|abs|asin|acos|atan|floor|ceil)\\s*\\(.*")){try{reply("Résultat : "+MathExpression.eval(s));return;}catch(Exception e){reply("Je n’ai pas compris cette expression. Exemples : sqrt(81), sin(30), log(100), 2^10, (5+3)*4. Les angles trigonométriques sont en degrés.");return;}}
+        String pack=OfflineKnowledge.answer(s);if(pack!=null){reply(pack);return;}
+        String q=knowledge(s);if(q!=null){reply(q);return;}
         getSharedPreferences("jarvis_memory",0).edit().putString("last_unknown",raw).apply();reply("Je ne connais pas encore cette information. Tu peux me l'enseigner ainsi : « On dit bonjour en espagnol : hola » ou « Apprends que ... ». Je la conserverai séparément des conversations.");
     }
     String keywords(String x){StringBuilder b=new StringBuilder();for(String w:x.split(" "))if(w.length()>2){if(b.length()>0)b.append(",");b.append(w);}return b.toString();}
