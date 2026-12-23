@@ -117,6 +117,10 @@ public class MainActivity extends Activity {
         return null;
     }
     void handle(String raw){if(raw==null||raw.trim().isEmpty())return;bubble("Vous : "+raw,true);if(store!=null&&conversationId>0){store.addMessage(conversationId,"user",raw);if(firstUserMessage){store.setTitle(conversationId,raw);firstUserMessage=false;}}String s=normalize(raw);
+        android.content.SharedPreferences prefs=getSharedPreferences("jarvis_memory",0);
+        boolean follow=s.matches("^(et )?(pourquoi|comment|explique davantage|developpe|donne un exemple|et ensuite|qu'est ce que cela signifie).*$");
+        if(follow){String topic=prefs.getString("last_topic","");if(!topic.isEmpty())s=normalize(topic)+" "+s;}
+        else if(!s.matches(".*\\b(bonjour|bonsoir|salut|heure|date)\\b.*"))prefs.edit().putString("last_topic",raw).apply();
 
         if(s.startsWith("apprends que ")||s.startsWith("retiens que ")||s.startsWith("memorise que ")){int ix=raw.toLowerCase(Locale.ROOT).indexOf("que");String fact=raw.substring(ix+2).trim();store.learn("",fact,fact,keywords(normalize(fact)));reply("C'est appris et enregistré dans ma mémoire permanente. Cette connaissance restera même si tu effaces cette conversation.");return;}
         java.util.regex.Matcher teachMatcher=java.util.regex.Pattern.compile("on dit (.+?) en (.+?)[,: ]+(.+)").matcher(s);
