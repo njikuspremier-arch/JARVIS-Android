@@ -26,7 +26,10 @@ public class MainActivity extends Activity {
     void buildUi(){
         getWindow().setStatusBarColor(Color.rgb(5,12,24));getWindow().setNavigationBarColor(Color.rgb(5,12,24));LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(10,6,10,8);root.setBackgroundColor(Color.rgb(5,12,24));
         TextView title=new TextView(this);title.setText("◈  J A R V I S");title.setTextColor(Color.rgb(70,225,255));title.setTextSize(25);title.setGravity(Gravity.CENTER);title.setPadding(12,20,12,16);root.addView(title);
-        TextView sub=new TextView(this);sub.setText("SYSTÈME INTELLIGENT  •  MÉMOIRE ACTIVE");sub.setTextSize(11);sub.setTextColor(Color.LTGRAY);sub.setGravity(Gravity.CENTER);root.addView(sub);
+        TextView sub=new TextView(this);sub.setText("SYSTÈME INTELLIGENT  •  "+store.learnedCount()+" SAVOIRS MÉMORISÉS");sub.setTextSize(11);sub.setTextColor(Color.LTGRAY);sub.setGravity(Gravity.CENTER);root.addView(sub);
+        TextView core=new TextView(this);core.setText("J");core.setTextColor(Color.rgb(90,235,255));core.setTextSize(34);core.setGravity(Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable ring=new android.graphics.drawable.GradientDrawable();ring.setShape(android.graphics.drawable.GradientDrawable.OVAL);ring.setColor(Color.rgb(9,25,43));ring.setStroke(3,Color.rgb(45,205,235));core.setBackground(ring);
+        LinearLayout.LayoutParams coreParams=new LinearLayout.LayoutParams(82,82);coreParams.gravity=Gravity.CENTER;coreParams.setMargins(0,10,0,10);root.addView(core,coreParams);
         LinearLayout nav=new LinearLayout(this);Button hist=new Button(this);hist.setText("☰  HISTORIQUES");hist.setOnClickListener(v->toggleHistory());nav.addView(hist,new LinearLayout.LayoutParams(0,48,1));Button fresh=new Button(this);fresh.setText("＋  NOUVEAU");fresh.setOnClickListener(v->newConversation());nav.addView(fresh,new LinearLayout.LayoutParams(0,48,1));root.addView(nav);historyPanel=new LinearLayout(this);historyPanel.setOrientation(1);historyPanel.setPadding(8,4,8,4);historyPanel.setBackgroundColor(Color.rgb(15,27,44));historyPanel.setVisibility(View.GONE);root.addView(historyPanel,new LinearLayout.LayoutParams(-1,-2));scroll=new ScrollView(this);chat=new LinearLayout(this);chat.setOrientation(1);chat.setPadding(12,8,12,8);scroll.addView(chat);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout row=new LinearLayout(this);row.setPadding(8,8,8,8);input=new EditText(this);input.setSingleLine(true);input.setHint("Écris à JARVIS…");input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(40,170,205)));input.setTextColor(Color.WHITE);input.setHintTextColor(Color.GRAY);row.addView(input,new LinearLayout.LayoutParams(0,52,1));
         Button send=new Button(this);send.setText("ENVOYER");send.setOnClickListener(v->{String s=input.getText().toString();input.setText("");handle(s);});row.addView(send);
@@ -134,7 +137,7 @@ public class MainActivity extends Activity {
     }
     void handle(String raw){if(raw==null||raw.trim().isEmpty())return;bubble("Vous : "+raw,true);if(store!=null&&conversationId>0){store.addMessage(conversationId,"user",raw);if(firstUserMessage){store.setTitle(conversationId,raw);firstUserMessage=false;}}String s=normalize(raw);
         android.content.SharedPreferences prefs=getSharedPreferences("jarvis_memory",0);
-        boolean follow=s.matches("^(et )?(pourquoi|comment|explique davantage|developpe|donne un exemple|et ensuite|qu'est ce que cela signifie).*$");
+        boolean follow=s.matches("^(et )?(pourquoi|comment|explique davantage|developpe|detaille|donne un exemple|et ensuite|et ca|et cela|et lui|et elle|plus precisement|continue|resume|qu'est ce que cela signifie|quelle est la difference).*$");
         if(follow){String topic=prefs.getString("last_topic","");if(!topic.isEmpty())s=normalize(topic)+" "+s;}
         else if(!s.matches(".*\\b(bonjour|bonsoir|salut|heure|date)\\b.*"))prefs.edit().putString("last_topic",raw).apply();
 
