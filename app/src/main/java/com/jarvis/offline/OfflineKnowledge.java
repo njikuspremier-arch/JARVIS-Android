@@ -83,7 +83,7 @@ public final class OfflineKnowledge {
             String[] aliases=row[0].split("\\|");int score=0;
             for(String alias:aliases) {
                 String a=norm(alias);
-                if(q.equals(a)||q.contains(a))return row[1];
+                if(q.equals(a)||(" "+q+" ").contains(" "+a+" "))return row[1];
                 String[] terms=a.split(" ");
                 int local=0;
                 for(String term:terms) {
