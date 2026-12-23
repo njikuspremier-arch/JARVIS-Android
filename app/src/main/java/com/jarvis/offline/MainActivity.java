@@ -53,32 +53,22 @@ public class MainActivity extends Activity {
     String normalize(String raw){
         String s=raw.toLowerCase(Locale.FRENCH).trim();
         s=java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+","");
-        s=s.replaceAll("\\b(jarv[iy]s|jerv[iy]s)\\b","jarvis")
-         .replaceAll("\\b(calcul|calcule|calculez|calculer|calculler|calcule moi|fait le calcul)\\b","calcule")
-         .replaceAll("\\b(ouvre|ouvrir|ouvres|open|lance|lancer|démarre|demarre)\\b","ouvre")
-         .replaceAll("\\b(c'est quoi|c quoi|qu'est ce que|quest ce que|que signifie|definition de)\\b","definition")
-         .replaceAll("\\b(explique|explique moi|peux tu expliquer|detaille)\\b","explique")
-         .replaceAll("\\b(temperature|température)\\b","temperature")
-         .replaceAll("\\b(photosynthese|photosynthèse)\\b","photosynthese")
-         .replaceAll("\\b(gravitee|gravité|gravitation)\\b","gravite")
-         .replaceAll("\\b(inteligence|intelligence artificielle|ia)\\b","intelligence artificielle")
-         .replaceAll("\\b(s'il te plait|stp|svp)\\b","")
-         .replaceAll("[!?.,;:]+"," ").replaceAll("\\s+"," ").trim();
-        s=s.replaceAll("[’‘´]", "'");
-        s=s.replaceAll("[!?.,;:]+", " ").replaceAll("\\s+", " ");
-        String[][] fixes={
-            {"jarvis","jarvis"},{"gravitee","gravité"},{"graviter","gravité"},{"photosynthese","photosynthèse"},
-            {"inteligence","intelligence"},{"artificiel","artificielle"},{"calculer","calcule"},{"calcule moi","calcule"},
-            {"combien vaut","combien font"},{"fait moi","fais moi"},{"stp","s'il te plaît"},
-            {"ouvres","ouvre"},{"lances","lance"},{"memorise","mémorise"},{"rappel moi","rappelle moi"},
-            {"c'est quoi","qu'est ce que"},{"c quoi","qu'est ce que"},{"kesako","qu'est ce que"},
-            {"explique moi","explique"},{"donne moi","donne"},{"peux tu","peux-tu"},
-            {"est ce que","est-ce que"},{"sa veut dire","ça veut dire"},{"ca veut dire","ça veut dire"},
-            {"adn","ADN"},{"ia ","intelligence artificielle "},{"machine learning","apprentissage automatique"},
-            {"wifi","wi-fi"},{"bluetooth","bluetooth"},{"temperature","température"}
-        };
-        for(String[] p:fixes)s=s.replace(p[0],p[1]);
-        return s.replaceAll("\\\\s+"," ").trim();
+        s=s.replaceAll("[’‘´]","'");
+        s=s.replaceAll("\\b(jarv[iy]s|jerv[iy]s)\\b","jarvis");
+        s=s.replaceAll("\\b(calculez|calculer|calculler|calcul|calcule moi|fait le calcul)\\b","calcule");
+        s=s.replaceAll("\\b(ouvrir|ouvres|open|lancer|lance|demarre|démarre)\\b","ouvre");
+        s=s.replaceAll("\\b(c'est quoi|c quoi|qu'est ce que|quest ce que|que signifie|definition de)\\b","definition");
+        s=s.replaceAll("\\b(explique moi|peux tu expliquer|detaille)\\b","explique");
+        s=s.replaceAll("\\b(gravitee|graviter|gravitation)\\b","gravite");
+        s=s.replaceAll("\\b(photosynthese|photosynthèse)\\b","photosynthese");
+        s=s.replaceAll("\\b(inteligence artificielle|intelligence artificielle|ia)\\b","intelligence artificielle");
+        s=s.replaceAll("\\b(s'il te plait|stp|svp)\\b","");
+        s=s.replaceAll("\\b(combien vaut|combien fait)\\b","combien font");
+        s=s.replaceAll("\\b(sa veut dire|ca veut dire)\\b","ça veut dire");
+        s=s.replaceAll("\\b(memorise|memoriser)\\b","mémorise");
+        s=s.replaceAll("\\b(rappel moi)\\b","rappelle moi");
+        s=s.replaceAll("[!?.,;:]+"," ").replaceAll("\\s+"," ").trim();
+        return s;
     }
     boolean hasAny(String s,String... words){for(String w:words)if(s.contains(w))return true;return false;}
     String knowledge(String q){String s=normalize(q);
