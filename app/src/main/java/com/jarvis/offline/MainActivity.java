@@ -22,7 +22,7 @@ public class MainActivity extends Activity {
     TextToSpeech tts; LinearLayout chat; EditText input; ScrollView scroll;
     final int MIC=21; boolean ttsReady=false;
     @Override public void onCreate(Bundle b){super.onCreate(b); buildUi(); initVoice(); greet();}
-    void initVoice(){tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){ttsReady=true;tts.setLanguage(Locale.FRENCH);for(TextToSpeech.Voice v:tts.getVoices())if(v.getLocale().getLanguage().equals("fr")&&!v.isNetworkConnectionRequired()){tts.setVoice(v);break;}tts.setSpeechRate(.88f);tts.setPitch(.78f);}});}
+    void initVoice(){tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){ttsReady=true;tts.setLanguage(Locale.FRENCH);for(android.speech.tts.Voice v:tts.getVoices())if(v.getLocale().getLanguage().equals("fr")&&!v.isNetworkConnectionRequired()){tts.setVoice(v);break;}tts.setSpeechRate(.88f);tts.setPitch(.78f);}});}
     void buildUi(){
         LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(Color.rgb(8,15,29));
         TextView title=new TextView(this);title.setText("J A R V I S  //  V2");title.setTextColor(Color.rgb(40,220,255));title.setTextSize(24);title.setGravity(Gravity.CENTER);title.setPadding(12,20,12,16);root.addView(title);
