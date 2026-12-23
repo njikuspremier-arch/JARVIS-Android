@@ -1,4 +1,4 @@
-# JARVIS Android — version 2 prototype
+# JARVIS Android — version 2.1
 
 Assistant vocal Android en français, inspiré du style JARVIS. Les fonctions ci-dessous sont des modules expérimentaux du code; elles doivent être validées sur appareil.
 
@@ -6,12 +6,12 @@ Assistant vocal Android en français, inspiré du style JARVIS. Les fonctions ci
 1. **Mot-clé Hey Jarvis** : détection Vosk dans un service de premier plan, démarré manuellement.
 2. **Reconnaissance vocale hors ligne** : modèle français Vosk téléchargé dans l'application. Le téléchargement du modèle est distinct de l'APK.
 3. **Écoute écran éteint / arrière-plan** : service Android avec notification permanente; Android et les fabricants peuvent arrêter le micro/service, l'app doit rester autorisée. La notification possède maintenant un bouton d’arrêt.
-4. **Compréhension contextuelle** : normalisation de texte, synonymes simples et suivi de quelques demandes de relance (pourquoi, détaille, exemple, continue); cela reste un moteur de règles, pas un LLM ni une compréhension universelle.
+4. **Compréhension contextuelle** : normalisation des accents et variantes de saisie, suivi de relances simples (pourquoi, détaille, exemple, continue) et recherche de connaissances par mots-clés avec tolérance à une faute de frappe. Ce n'est pas une compréhension libre de type grand modèle de langage.
 5. **Contrôle du téléphone** : lancement de certaines apps; les réglages sensibles demandent encore des actions explicites Android et ne sont pas tous contrôlables directement.
 6. **Mémoire persistante locale** : notes et connaissances enseignées stockées dans SQLite, séparément des messages de conversation. Effacer les messages conserve le titre et les connaissances apprises; la base d'apprentissage n'est pas effacée.
 7. **Base de connaissances évolutive** : faits initiaux et apprentissages ajoutés par l'utilisateur. Exemples : « On dit bonjour en espagnol : hola », « Bonjour en espagnol se dit hola » ou « Apprends que capitale du Pérou = Lima ». Pour interroger ensuite : « Comment dit-on bonjour en espagnol ? ».
-8. **Calculs plus avancés** : parenthèses, priorités, puissances, fonctions, racines, constantes π/e, modulo, trigonométrie (degrés), logarithmes; calcul numérique, pas encore calcul symbolique complet.
-9. **Raisonnement élémentaire** : explications de lois et relations scientifiques et réponses transparentes quand le savoir local ne suffit pas. Pas encore raisonnement général comparable à un grand modèle.
+8. **Calculs numériques étendus** : parenthèses, priorités, puissances, multiplication implicite (2(3+4), 2pi), factorielle (jusqu'à 170), racines carrée/cubique, fonctions trigonométriques en degrés, fonctions hyperboliques, logarithmes, exponentielle, constantes π/e et modulo. Ce moteur donne des résultats numériques; il ne remplace pas un logiciel de calcul formel pour les preuves, limites ou intégrales symboliques.
+9. **Base hors ligne enrichie** : fiches françaises intégrées en biologie, chimie, physique, astronomie, mathématiques, informatique, sécurité numérique, géographie, grammaire et quelques traductions. La base peut être complétée par les faits enseignés par l'utilisateur. JARVIS indique ne pas savoir quand aucune correspondance fiable n'est trouvée.
 10. **Voix de style JARVIS** : TTS français du téléphone avec réglage de pitch/vitesse, préférant une voix locale quand Android en propose. La voix exacte du film ne peut pas être promise et la qualité dépend du moteur/voix installée.
 
 ## Dépendances / démarrage
@@ -30,3 +30,13 @@ Cette version est un prototype. Une compilation verte signifie seulement que l'A
 
 ## Limite importante de l'apprentissage
 L'apprentissage est un **stockage local de faits et de réponses**, pas un réentraînement des paramètres d'un modèle d'intelligence artificielle. Il fonctionne hors ligne et les faits restent sur le téléphone tant que les données de l'application ne sont pas effacées ou que l'application n'est pas désinstallée.
+
+
+## Mise à niveau 2.1
+- Ajout de `OfflineKnowledge.java`, un corpus embarqué de fiches de connaissances consultable sans réseau. La recherche accepte les accents omis et une faute de frappe simple sur certains mots.
+- Les connaissances enseignées restent dans SQLite et sont séparées des historiques. La recherche de faits appris exige désormais plusieurs mots-clés pour réduire les réponses hors sujet.
+- Le calculateur est prioritaire sur les réponses générales, afin qu'une demande comme « calcule 2+2 » soit réellement évaluée. Ajouts : multiplication implicite, factorielle entière, racine cubique et fonctions hyperboliques.
+- Version Android portée à 2.1 (versionCode 3).
+
+## Modèles d'IA et limites matérielles
+Aucun grand modèle génératif n'est embarqué dans cette version. Sur un appareil doté de 2 Go de RAM physique, charger un LLM généraliste local risquerait de provoquer lenteurs et arrêts mémoire; les modèles quantifiés demandent aussi un moteur natif compatible, une intégration et des tests propres à l'appareil. Le modèle Vosk est un modèle de reconnaissance vocale, pas un modèle de raisonnement ou de conversation. Le TTS reste fourni par les voix installées dans Android.
