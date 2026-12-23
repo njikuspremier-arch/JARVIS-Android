@@ -1,5 +1,92 @@
 package com.jarvis.offline;
-import java.util.*;
-public class MathExpression {
- public static double eval(String input){String s=input.toLowerCase(Locale.ROOT).replace("calcule","").replace("combien font","").replace("×","*").replace("÷","/").replace(" ","").replace(",",".");Parser p=new Parser(s);double v=p.expr();if(p.pos<s.length())throw new IllegalArgumentException("unexpected");if(!Double.isFinite(v))throw new ArithmeticException();return v;}
- static class Parser {String s;int pos=0;Parser(String s){this.s=s;}boolean eat(char c){if(pos<s.length()&&s.charAt(pos)==c){pos++;return true;}return false;}double expr(){double v=term();while(true){if(eat('+'))v+=term();else if(eat('-'))v-=term();else return v;}}double term(){double v=power();while(true){if(eat('*'))v*=power();else if(eat('/'))v/=power();else return v;}}double power(){double v=unary();if(eat('^'))v=Math.pow(v,power());return v;}double unary(){if(eat('+'))return unary();if(eat('-'))return -unary();if(eat('(')){double v=expr();if(!eat(')'))throw new IllegalArgumentException();return v;}if(pos<s.length()&&Character.isLetter(s.charAt(pos))){int st=pos;while(pos<s.length()&&Character.isLetter(s.charAt(pos)))pos++;String f=s.substring(st,pos);if(!eat('('))throw new IllegalArgumentException();double x=expr();if(!eat(')'))throw new IllegalArgumentException();switch(f){case "sqrt":return Math.sqrt(x);case "abs":return Math.abs(x);case "sin":return Math.sin(x);case "cos":return Math.cos(x);case "tan":return Math.tan(x);case "asin":return Math.asin(x);case "acos":return Math.acos(x);case "atan":return Math.atan(x);case "ln":return Math.log(x);case "log":return Math.log10(x);case "exp":return Math.exp(x);case "floor":return Math.floor(x);case "ceil":return Math.ceil(x);default:throw new IllegalArgumentException();}}int st=pos;while(pos<s.length()&&(Character.isDigit(s.charAt(pos))||s.charAt(pos)=='.'))pos++;if(st==pos)throw new IllegalArgumentException();return Double.parseDouble(s.substring(st,pos));}}
+
+import java.util.Locale;
+
+public final class MathExpression {
+    private MathExpression() {}
+
+    public static double eval(String input) {
+        String s = input.toLowerCase(Locale.ROOT)
+                .replace("calcule", "").replace("combien font", "")
+                .replace("×", "*").replace("÷", "/")
+                .replace(" ", "").replace(",", ".");
+        Parser p = new Parser(s);
+        double value = p.expr();
+        if (p.pos < s.length()) throw new IllegalArgumentException("Expression invalide");
+        if (!Double.isFinite(value)) throw new ArithmeticException("Résultat non fini");
+        return value;
+    }
+
+    private static final class Parser {
+        final String s;
+        int pos;
+        Parser(String s) { this.s = s; }
+
+        boolean eat(char c) {
+            if (pos < s.length() && s.charAt(pos) == c) { pos++; return true; }
+            return false;
+        }
+
+        double expr() {
+            double v = term();
+            while (true) {
+                if (eat('+')) v += term();
+                else if (eat('-')) v -= term();
+                else return v;
+            }
+        }
+
+        double term() {
+            double v = power();
+            while (true) {
+                if (eat('*')) v *= power();
+                else if (eat('/')) v /= power();
+                else return v;
+            }
+        }
+
+        double power() {
+            double v = unary();
+            if (eat('^')) v = Math.pow(v, power());
+            return v;
+        }
+
+        double unary() {
+            if (eat('+')) return unary();
+            if (eat('-')) return -unary();
+            if (eat('(')) {
+                double v = expr();
+                if (!eat(')')) throw new IllegalArgumentException("Parenthèse manquante");
+                return v;
+            }
+            if (pos < s.length() && Character.isLetter(s.charAt(pos))) {
+                int start = pos;
+                while (pos < s.length() && Character.isLetter(s.charAt(pos))) pos++;
+                String fn = s.substring(start, pos);
+                if (!eat('(')) throw new IllegalArgumentException("Fonction attend une parenthèse");
+                double x = expr();
+                if (!eat(')')) throw new IllegalArgumentException("Parenthèse manquante");
+                switch (fn) {
+                    case "sqrt": return Math.sqrt(x);
+                    case "abs": return Math.abs(x);
+                    case "sin": return Math.sin(Math.toRadians(x));
+                    case "cos": return Math.cos(Math.toRadians(x));
+                    case "tan": return Math.tan(Math.toRadians(x));
+                    case "asin": return Math.toDegrees(Math.asin(x));
+                    case "acos": return Math.toDegrees(Math.acos(x));
+                    case "atan": return Math.toDegrees(Math.atan(x));
+                    case "ln": return Math.log(x);
+                    case "log": return Math.log10(x);
+                    case "exp": return Math.exp(x);
+                    case "floor": return Math.floor(x);
+                    case "ceil": return Math.ceil(x);
+                    default: throw new IllegalArgumentException("Fonction inconnue : " + fn);
+                }
+            }
+            int start = pos;
+            while (pos < s.length() && (Character.isDigit(s.charAt(pos)) || s.charAt(pos) == '.')) pos++;
+            if (start == pos) throw new IllegalArgumentException("Nombre attendu");
+            return Double.parseDouble(s.substring(start, pos));
+        }
+    }
+}
