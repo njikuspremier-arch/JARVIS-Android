@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
         TextView orb=new TextView(this);orb.setText("J");orb.setTextColor(Color.rgb(110,240,255));orb.setTextSize(28);
         orb.setGravity(Gravity.CENTER);orb.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         android.graphics.drawable.GradientDrawable halo=shape(Color.rgb(7,28,47),Color.rgb(52,220,250),60);
-        halo.setShape(android.graphics.drawable.GradientDrawable.OVAL);orb.setBackground(halo);
+        halo.setShape(android.graphics.drawable.GradientDrawable.OVAL);orb.setBackground(halo);android.animation.ObjectAnimator pulse=android.animation.ObjectAnimator.ofFloat(orb,"alpha",0.68f,1f);pulse.setDuration(1500);pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.start();
         LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(dp(62),dp(62));op.setMargins(0,dp(4),0,dp(3));hero.addView(orb,op);
         TextView status=new TextView(this);status.setText("SYSTÈME EN LIGNE  •  "+store.learnedCount()+" SAVOIRS PERSONNELS  •  "+OfflineKnowledge.size()+" FICHES");status.setTextColor(Color.rgb(111,190,211));status.setTextSize(10);status.setLetterSpacing(.12f);hero.addView(status);
         root.addView(hero);
@@ -241,14 +241,31 @@ public class MainActivity extends Activity {
         if(s.contains("souviens")||s.contains("memoire")||s.contains("derniere reponse")){String m=getSharedPreferences("jarvis_memory",0).getString("last_answer","Je n'ai pas encore de souvenir enregistré.");reply("Mon dernier souvenir de réponse : "+m);return;}
         if(s.startsWith("note ")||s.startsWith("memorise ")){String m=raw.substring(raw.indexOf(' ')+1);getSharedPreferences("jarvis_memory",0).edit().putString("note",m).apply();reply("Note enregistrée. Dis « rappelle ma note » pour la retrouver.");return;}
         if(s.contains("rappelle ma note")){reply(getSharedPreferences("jarvis_memory",0).getString("note","Aucune note enregistrée."));return;}
-        if(s.contains("aide")||s.contains("capacités")){reply("Je peux : discuter par règles et savoir embarqué, calculer avec fonctions, mémoriser une note, donner date/heure, lancer certaines apps, utiliser le micro ponctuel ou tenter l'écoute Hey Jarvis avec le modèle Vosk téléchargé. Je ne suis pas encore un grand modèle de langage complet.");return;}
+        if(s.contains("aide")||s.contains("capacites")){reply("Je peux : discuter par règles et savoir embarqué, calculer avec fonctions, mémoriser une note, donner date/heure, lancer certaines apps, utiliser le micro ponctuel ou tenter l'écoute Hey Jarvis avec le modèle Vosk téléchargé. Je ne suis pas encore un grand modèle de langage complet.");return;}
         if(s.startsWith("ouvre ")||s.startsWith("lance ")){openApp(s.replaceFirst("^(ouvre|lance)\\s+",""));return;}
-        if(s.startsWith("calcule ")||s.startsWith("calcul ")||s.startsWith("combien font ")||s.startsWith("resous ")||s.matches(".*[0-9].*[+*/x×÷^()-].*[0-9].*")||s.matches(".*(sqrt|cbrt|sin|cos|tan|sinh|cosh|tanh|log|ln|exp|abs|asin|acos|atan|floor|ceil)\\s*\\(.*")||s.matches(".*\\d+!.*")){try{reply("Résultat : "+MathExpression.eval(s));return;}catch(Exception e){reply("Je n’ai pas compris cette expression. Exemples : sqrt(81), sin(30), log(100), 2^10, (5+3)*4. Les angles trigonométriques sont en degrés.");return;}}
+        if(s.startsWith("calcule ")||s.startsWith("calcul ")||s.startsWith("combien font ")||s.startsWith("resous ")||s.matches(".*[0-9].*(?:[+*/x×÷^()-]|\\bplus\\b|\\bmoins\\b|\\bfois\\b|\\bdivise par\\b|\\bmultip lie par\\b).*[0-9].*")||s.matches(".*(sqrt|cbrt|sin|cos|tan|sinh|cosh|tanh|log|ln|exp|abs|asin|acos|atan|floor|ceil)\\s*\\(.*")||s.matches(".*\\d+!.*")){try{reply("Résultat : "+MathExpression.eval(s));return;}catch(Exception e){reply("Je n’ai pas compris cette expression. Exemples : sqrt(81), sin(30), log(100), 2^10, (5+3)*4. Les angles trigonométriques sont en degrés.");return;}}
         String pack=OfflineKnowledge.answer(s);if(pack!=null){reply(pack);return;}
         String q=knowledge(s);if(q!=null){reply(q);return;}
         getSharedPreferences("jarvis_memory",0).edit().putString("last_unknown",raw).apply();reply("Je ne connais pas encore cette information. Tu peux me l'enseigner ainsi : « On dit bonjour en espagnol : hola » ou « Apprends que ... ». Je la conserverai séparément des conversations.");
     }
     String keywords(String x){StringBuilder b=new StringBuilder();for(String w:x.split(" "))if(w.length()>2){if(b.length()>0)b.append(",");b.append(w);}return b.toString();}
-    void openApp(String n){PackageManager pm=getPackageManager();String[] names={"youtube","chrome","whatsapp","facebook","paramètres","settings","calculatrice","camera","caméra","maps","google"};String[] pkgs={"com.google.android.youtube","com.android.chrome","com.whatsapp","com.facebook.katana","com.android.settings","com.android.settings","com.google.android.calculator","com.android.camera","com.android.camera","com.google.android.apps.maps","com.google.android.googlequicksearchbox"};for(int k=0;k<names.length;k++)if(n.contains(names[k])){Intent i=pm.getLaunchIntentForPackage(pkgs[k]);if(i!=null){startActivity(i);reply("J'ouvre "+n+".");return;}}reply("Application introuvable : "+n);}
+    void openApp(String n){
+        PackageManager pm=getPackageManager();
+        String[] names={"youtube","chrome","whatsapp","facebook","parametres","settings","calculatrice","camera","maps","google"};
+        String[] pkgs={"com.google.android.youtube","com.android.chrome","com.whatsapp","com.facebook.katana","com.android.settings","com.android.settings","com.google.android.calculator","com.android.camera","com.google.android.apps.maps","com.google.android.googlequicksearchbox"};
+        String q=normalize(n);
+        for(int k=0;k<names.length;k++)if(q.contains(names[k])){Intent i=pm.getLaunchIntentForPackage(pkgs[k]);if(i!=null){startActivity(i);reply("J'ouvre "+n+".");return;}}
+        try{
+            for(android.content.pm.ApplicationInfo app:pm.getInstalledApplications(PackageManager.GET_META_DATA)){
+                String label=normalize(pm.getApplicationLabel(app).toString());
+                String pkg=normalize(app.packageName);
+                if((label.equals(q)||label.contains(q)||q.contains(label)||pkg.endsWith(q.replace(" ","")))){
+                    Intent i=pm.getLaunchIntentForPackage(app.packageName);
+                    if(i!=null){startActivity(i);reply("J'ouvre "+pm.getApplicationLabel(app)+".");return;}
+                }
+            }
+        }catch(Exception ignored){}
+        reply("Je ne trouve pas d'application correspondant à : "+n);
+    }
     @Override public void onDestroy(){if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
 }
