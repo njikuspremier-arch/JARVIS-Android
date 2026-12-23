@@ -52,6 +52,18 @@ public class MainActivity extends Activity {
     // Nettoie les phrases, corrige quelques erreurs fréquentes et ramène les synonymes vers des intentions connues.
     String normalize(String raw){
         String s=raw.toLowerCase(Locale.FRENCH).trim();
+        s=java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+","");
+        s=s.replaceAll("\\b(jarv[iy]s|jerv[iy]s)\\b","jarvis")
+         .replaceAll("\\b(calcul|calcule|calculez|calculer|calculler|calcule moi|fait le calcul)\\b","calcule")
+         .replaceAll("\\b(ouvre|ouvrir|ouvres|open|lance|lancer|démarre|demarre)\\b","ouvre")
+         .replaceAll("\\b(c'est quoi|c quoi|qu'est ce que|quest ce que|que signifie|definition de)\\b","definition")
+         .replaceAll("\\b(explique|explique moi|peux tu expliquer|detaille)\\b","explique")
+         .replaceAll("\\b(temperature|température)\\b","temperature")
+         .replaceAll("\\b(photosynthese|photosynthèse)\\b","photosynthese")
+         .replaceAll("\\b(gravitee|gravité|gravitation)\\b","gravite")
+         .replaceAll("\\b(inteligence|intelligence artificielle|ia)\\b","intelligence artificielle")
+         .replaceAll("\\b(s'il te plait|stp|svp)\\b","")
+         .replaceAll("[!?.,;:]+"," ").replaceAll("\\s+"," ").trim();
         s=s.replaceAll("[’‘´]", "'");
         s=s.replaceAll("[!?.,;:]+", " ").replaceAll("\\s+", " ");
         String[][] fixes={
@@ -106,7 +118,7 @@ public class MainActivity extends Activity {
         if(hasAny(s,"internet","web"))return "Internet est un réseau mondial de réseaux utilisant notamment TCP/IP. Le Web est un service qui fonctionne dessus et utilise des ressources reliées par des URL, souvent accessibles via HTTP/HTTPS.";
         if(hasAny(s,"sécurité informatique","mot de passe"))return "Pour protéger un compte, utilise un mot de passe unique et long, active l'authentification à deux facteurs, garde les logiciels à jour et évite de partager les codes de connexion.";
         if(hasAny(s,"synonyme","vocabulaire","sémantique","semantique","comprends-tu","comprendre une phrase"))return "Je reconnais quelques synonymes, formulations proches et fautes fréquentes grâce à des règles de normalisation. Je ne comprends pas encore librement toutes les phrases : si un mot est inconnu ou si la demande est trop ambiguë, je peux demander une reformulation.";
-        if(s.contains("capacités")||s.contains("que sais-tu"))return "Je peux faire des calculs numériques avec fonctions, expliquer quelques notions scientifiques embarquées, mémoriser une note localement, donner date/heure, lancer certaines applications, écouter ponctuellement ou en service Vosk si installé. Mon savoir embarqué reste limité et extensible.";
+        if(s.contains("capacites")||s.contains("que sais tu")||s.contains("qu'est ce que tu sais")||s.contains("que peux tu faire"))return "Je peux faire des calculs numériques avec fonctions, expliquer quelques notions scientifiques embarquées, mémoriser une note localement, donner date/heure, lancer certaines applications, écouter ponctuellement ou en service Vosk si installé. Mon savoir embarqué reste limité et extensible.";
         return null;
     }
     void handle(String raw){if(raw==null||raw.trim().isEmpty())return;bubble("Vous : "+raw,true);String s=normalize(raw);
