@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
     void reply(String s){bubble("JARVIS : "+s,false);say(s);remember(s);}
     void say(String s){if(ttsReady)tts.speak(s,TextToSpeech.QUEUE_ADD,null,"jarvis");}
     void greet(){reply("JARVIS version 2 en ligne. La voix hors ligne et l'écoute Hey Jarvis nécessitent l'installation du modèle vocal français. Je peux calculer, mémoriser des notes et répondre à des questions de base.");}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent!=null&&intent.hasExtra("command"))handle(intent.getStringExtra("command"));else if(intent!=null&&intent.getBooleanExtra("wake",false))reply("Je vous écoute. Dites votre commande.");}
     void listenOnce(){try{Intent i=new Intent("android.speech.action.RECOGNIZE_SPEECH");i.putExtra("android.speech.extra.LANGUAGE_MODEL","free_form");i.putExtra("android.speech.extra.LANGUAGE","fr-FR");i.putExtra("android.speech.extra.PROMPT","Parle à JARVIS");startActivityForResult(i,10);}catch(Exception e){reply("Reconnaissance vocale système indisponible.");}}
     @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==10&&c==RESULT_OK&&d!=null){ArrayList<String>a=d.getStringArrayListExtra("android.speech.extra.RESULTS");if(a!=null&&!a.isEmpty())handle(a.get(0));}}
     void downloadModel(){
