@@ -1,16 +1,16 @@
-# JARVIS Android — version 2.1
+# JARVIS Android — version 2.2
 
 Assistant vocal Android en français, inspiré du style JARVIS. Les fonctions ci-dessous sont des modules expérimentaux du code; elles doivent être validées sur appareil.
 
 ## Les dix axes convenus
 1. **Mot-clé Hey Jarvis** : détection Vosk dans un service de premier plan, démarré manuellement.
-2. **Reconnaissance vocale hors ligne** : modèle français Vosk téléchargé dans l'application. Le téléchargement du modèle est distinct de l'APK.
+2. **Reconnaissance vocale hors ligne** : modèle français Vosk téléchargé dans l'application. Le bouton microphone et le bouton Hey Jarvis utilisent maintenant le service Vosk; le téléchargement du modèle est distinct de l'APK.
 3. **Écoute écran éteint / arrière-plan** : service Android avec notification permanente; Android et les fabricants peuvent arrêter le micro/service, l'app doit rester autorisée. La notification possède maintenant un bouton d’arrêt.
-4. **Compréhension contextuelle** : normalisation des accents et variantes de saisie, suivi de relances simples (pourquoi, détaille, exemple, continue) et recherche de connaissances par mots-clés avec tolérance à une faute de frappe. Ce n'est pas une compréhension libre de type grand modèle de langage.
-5. **Contrôle du téléphone** : lancement de certaines apps; les réglages sensibles demandent encore des actions explicites Android et ne sont pas tous contrôlables directement.
+4. **Compréhension contextuelle** : normalisation des accents et variantes de saisie, suivi de relances simples (pourquoi, détaille, exemple, continue), recherche par mots-clés et tolérance à une faute de frappe limitée. Ce n'est pas une compréhension libre de type grand modèle de langage.
+5. **Contrôle du téléphone** : lancement des applications courantes et recherche parmi les applications installées par leur nom; les réglages sensibles demandent encore des actions explicites Android et ne sont pas tous contrôlables directement.
 6. **Mémoire persistante locale** : notes et connaissances enseignées stockées dans SQLite, séparément des messages de conversation. Effacer les messages conserve le titre et les connaissances apprises; la base d'apprentissage n'est pas effacée.
 7. **Base de connaissances évolutive** : faits initiaux et apprentissages ajoutés par l'utilisateur. Exemples : « On dit bonjour en espagnol : hola », « Bonjour en espagnol se dit hola » ou « Apprends que capitale du Pérou = Lima ». Pour interroger ensuite : « Comment dit-on bonjour en espagnol ? ».
-8. **Calculs numériques étendus** : parenthèses, priorités, puissances, multiplication implicite (2(3+4), 2pi), factorielle (jusqu'à 170), racines carrée/cubique, fonctions trigonométriques en degrés, fonctions hyperboliques, logarithmes, exponentielle, constantes π/e et modulo. Ce moteur donne des résultats numériques; il ne remplace pas un logiciel de calcul formel pour les preuves, limites ou intégrales symboliques.
+8. **Calculs numériques étendus** : parenthèses, priorités, puissances avec signe correctement priorisé, multiplication implicite (2(3+4), 2pi), opérations écrites en français (plus, moins, fois, multiplié/divisé par), factorielle (jusqu'à 170), racines carrée/cubique, fonctions trigonométriques en degrés, fonctions hyperboliques, logarithmes, exponentielle, constantes π/e et modulo. Ce moteur donne des résultats numériques; il ne remplace pas un logiciel de calcul formel pour les preuves, limites ou intégrales symboliques.
 9. **Base hors ligne enrichie** : fiches françaises intégrées en biologie, chimie, physique, astronomie, mathématiques, informatique, sécurité numérique, géographie, grammaire et quelques traductions. La base peut être complétée par les faits enseignés par l'utilisateur. JARVIS indique ne pas savoir quand aucune correspondance fiable n'est trouvée.
 10. **Voix de style JARVIS** : TTS français du téléphone avec réglage de pitch/vitesse, préférant une voix locale quand Android en propose. La voix exacte du film ne peut pas être promise et la qualité dépend du moteur/voix installée.
 
@@ -40,3 +40,13 @@ L'apprentissage est un **stockage local de faits et de réponses**, pas un réen
 
 ## Modèles d'IA et limites matérielles
 Aucun grand modèle génératif n'est embarqué dans cette version. Sur un appareil doté de 2 Go de RAM physique, charger un LLM généraliste local risquerait de provoquer lenteurs et arrêts mémoire; les modèles quantifiés demandent aussi un moteur natif compatible, une intégration et des tests propres à l'appareil. Le modèle Vosk est un modèle de reconnaissance vocale, pas un modèle de raisonnement ou de conversation. Le TTS reste fourni par les voix installées dans Android.
+
+
+## Vérifications et corrections 2.2
+- Le bouton microphone utilise maintenant Vosk local après autorisation Android, au lieu de déléguer la reconnaissance à l'assistant vocal système.
+- La demande d'autorisation du microphone reprend automatiquement l'activation de l'écoute après accord.
+- Le noyau JARVIS a une pulsation visuelle; la zone de saisie conserve son espace et la barre d'actions défile horizontalement.
+- Les commandes de calcul reconnaissent aussi les opérations dites en français et les factorielles; la priorité du signe moins et des puissances a été corrigée.
+- Le lancement d'applications recherche aussi dans les noms des applications installées.
+- Le contrôle complet des paramètres Android, les appels aux contacts, la saisie universelle, le contrôle de musique locale et la recherche web avec synthèse ne sont pas tous implémentés dans cette branche.
+- Aucun LLM conversationnel généraliste ni voix de film n'est inclus. La voix dépend du moteur TTS français installé sur Android; Vosk ne fait que reconnaître la parole.
