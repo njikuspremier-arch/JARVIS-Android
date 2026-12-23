@@ -49,7 +49,27 @@ public class MainActivity extends Activity {
     }
     void startWake(){if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;}File model=new File(getFilesDir(),"vosk-model");if(!new File(model,"am/final.mdl").exists()){reply("Installe d'abord le modèle vocal français avec le bouton dédié.");return;}Intent i=new Intent(this,WakeService.class);i.putExtra("model",model.getAbsolutePath());if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);reply("Écoute Hey Jarvis activée. Pour arrêter, utilise la notification JARVIS.");}
     void remember(String answer){getSharedPreferences("jarvis_memory",0).edit().putString("last_answer",answer).putLong("last_time",System.currentTimeMillis()).apply();}
-    String knowledge(String q){String s=q.toLowerCase(Locale.FRENCH);
+    // Nettoie les phrases, corrige quelques erreurs fréquentes et ramène les synonymes vers des intentions connues.
+    String normalize(String raw){
+        String s=raw.toLowerCase(Locale.FRENCH).trim();
+        s=s.replaceAll("[’‘´]", "'");
+        s=s.replaceAll("[!?.,;:]+", " ").replaceAll("\\s+", " ");
+        String[][] fixes={
+            {"jarvis","jarvis"},{"gravitee","gravité"},{"graviter","gravité"},{"photosynthese","photosynthèse"},
+            {"inteligence","intelligence"},{"artificiel","artificielle"},{"calculer","calcule"},{"calcule moi","calcule"},
+            {"combien vaut","combien font"},{"fait moi","fais moi"},{"stp","s'il te plaît"},
+            {"ouvres","ouvre"},{"lances","lance"},{"memorise","mémorise"},{"rappel moi","rappelle moi"},
+            {"c'est quoi","qu'est ce que"},{"c quoi","qu'est ce que"},{"kesako","qu'est ce que"},
+            {"explique moi","explique"},{"donne moi","donne"},{"peux tu","peux-tu"},
+            {"est ce que","est-ce que"},{"sa veut dire","ça veut dire"},{"ca veut dire","ça veut dire"},
+            {"adn","ADN"},{"ia ","intelligence artificielle "},{"machine learning","apprentissage automatique"},
+            {"wifi","wi-fi"},{"bluetooth","bluetooth"},{"temperature","température"}
+        };
+        for(String[] p:fixes)s=s.replace(p[0],p[1]);
+        return s.replaceAll("\\\\s+"," ").trim();
+    }
+    boolean hasAny(String s,String... words){for(String w:words)if(s.contains(w))return true;return false;}
+    String knowledge(String q){String s=normalize(q);
         if(s.contains("gravité")||s.contains("gravitation"))return "La gravitation est l'interaction entre les masses. Newton donne F = G m1 m2 / r². En relativité générale, elle est décrite comme la courbure de l'espace-temps.";
         if(s.contains("photosynth"))return "La photosynthèse convertit l'énergie lumineuse en énergie chimique : 6 CO₂ + 6 H₂O + lumière → C₆H₁₂O₆ + 6 O₂. Elle se déroule surtout dans les chloroplastes.";
         if(s.contains("atome")||s.contains("électron"))return "Un atome possède un noyau (protons et généralement neutrons) entouré d'électrons. Le nombre de protons détermine l'élément chimique; les électrons gouvernent une grande partie de la chimie.";
@@ -63,10 +83,33 @@ public class MainActivity extends Activity {
         if(s.contains("climat")||s.contains("effet de serre"))return "L'effet de serre naturel retient une partie du rayonnement infrarouge et rend la Terre habitable. L'augmentation des gaz à effet de serre d'origine humaine renforce ce phénomène et réchauffe le climat.";
         if(s.contains("machine learning")||s.contains("intelligence artificielle"))return "L'intelligence artificielle regroupe des méthodes permettant à un système d'effectuer des tâches comme reconnaître, prédire ou générer. L'apprentissage automatique ajuste un modèle à partir de données; ses résultats restent à vérifier.";
         if(s.contains("calcul")||s.contains("math")||s.contains("raisonne"))return "Le moteur numérique accepte les parenthèses, priorités, puissances, racines, trigonométrie en degrés, logarithmes et fonctions usuelles. Il peut donner un résultat numérique mais n'est pas un CAS complet : pour une preuve ou un calcul symbolique avancé, il faut un moteur spécialisé.";
+        if(hasAny(s,"planète","terre","système solaire"))return "La Terre est la troisième planète du Soleil. Elle tourne sur elle-même en environ 24 heures et autour du Soleil en environ 365,25 jours. Le système solaire comprend le Soleil, huit planètes et de nombreux petits corps.";
+        if(hasAny(s,"lune","satellite naturel"))return "La Lune est le satellite naturel de la Terre. Elle réfléchit la lumière du Soleil et ses phases apparentes dépendent de la géométrie Soleil-Terre-Lune.";
+        if(hasAny(s,"eau","h2o"))return "L'eau est H₂O : chaque molécule contient deux atomes d'hydrogène et un atome d'oxygène. À pression ordinaire, elle gèle près de 0 °C et bout près de 100 °C.";
+        if(hasAny(s,"ph","acidité","acide et base"))return "Le pH mesure l'acidité d'une solution aqueuse : en convention courante, pH inférieur à 7 acide, 7 neutre et supérieur à 7 basique à 25 °C.";
+        if(hasAny(s,"électricité","courant électrique","tension"))return "Le courant électrique est un déplacement net de charges. La tension est une différence de potentiel. Pour un conducteur ohmique, la loi d'Ohm est U = R × I.";
+        if(hasAny(s,"force","masse et poids","poids d'un objet"))return "La masse mesure l'inertie en kilogrammes; le poids est une force gravitationnelle en newtons. Près de la surface terrestre, P = m × g avec g ≈ 9,81 m/s².";
+        if(hasAny(s,"vitesse","accélération"))return "La vitesse moyenne vaut distance divisée par durée. L'accélération décrit la variation de vitesse par unité de temps et s'exprime en m/s².";
+        if(hasAny(s,"division cellulaire","mitose","méiose"))return "La mitose produit généralement deux cellules filles génétiquement proches de la cellule mère. La méiose produit des cellules haploïdes et contribue à la diversité génétique.";
+        if(hasAny(s,"respiration cellulaire","respiration des cellules"))return "La respiration cellulaire libère de l'énergie utilisable à partir de nutriments, souvent avec du dioxygène. Chez les eucaryotes, une grande partie se déroule dans les mitochondries.";
+        if(hasAny(s,"évolution","sélection naturelle"))return "L'évolution biologique correspond aux changements héréditaires des populations au fil des générations. La sélection naturelle favorise, dans un environnement donné, certains traits qui améliorent la reproduction.";
+        if(hasAny(s,"big bang","origine de l'univers"))return "Le modèle du Big Bang décrit l'évolution de l'Univers depuis un état très chaud et dense il y a environ 13,8 milliards d'années. Il ne décrit pas simplement une explosion dans un espace préexistant.";
+        if(hasAny(s,"trou noir","black hole"))return "Un trou noir est une région de l'espace-temps dont la gravité est si intense qu'au-delà de l'horizon des événements, aucun signal ne peut s'échapper vers l'extérieur.";
+        if(hasAny(s,"météo","temps qu'il fait","climat et météo"))return "La météo décrit l'état de l'atmosphère à court terme; le climat décrit les tendances et statistiques météorologiques sur de longues périodes.";
+        if(hasAny(s,"démocratie","république"))return "La démocratie est un système où le pouvoir politique dépend du peuple, souvent par des élections et des institutions. Une république est un régime où la fonction de chef d'État n'est généralement pas héréditaire; les deux notions ne sont pas synonymes.";
+        if(hasAny(s,"fraction","pourcentage"))return "Un pourcentage est une fraction sur 100. Pour calculer p % de N, on fait N × p ÷ 100. Une fraction a/b représente a divisé par b, avec b non nul.";
+        if(hasAny(s,"équation du second degré","quadratique"))return "Une équation ax² + bx + c = 0 avec a non nul a pour discriminant Δ = b² − 4ac. Si Δ > 0, elle a deux racines réelles; Δ = 0, une racine double; Δ < 0, pas de racine réelle.";
+        if(hasAny(s,"dérivée","derivee"))return "La dérivée mesure le taux de variation instantané d'une fonction. Quelques règles : (xⁿ)' = n xⁿ⁻¹, (sin x)' = cos x en radians, et (f+g)' = f'+g'.";
+        if(hasAny(s,"intégrale","integrale"))return "Une intégrale définie peut représenter une accumulation ou une aire algébrique. Le théorème fondamental relie intégration et dérivation : une primitive F de f donne ∫ₐᵇ f(x)dx = F(b)−F(a).";
+        if(hasAny(s,"univers","cosmos"))return "L'Univers observable contient des galaxies, étoiles, planètes, gaz et matière/énergie dont une partie est encore mal comprise. Les observations indiquent une expansion cosmique.";
+        if(hasAny(s,"langage de programmation","programmer","algorithme"))return "Un algorithme est une suite finie d'étapes pour résoudre un problème. Un langage de programmation permet d'exprimer ces étapes sous une forme exécutable par un ordinateur.";
+        if(hasAny(s,"internet","web"))return "Internet est un réseau mondial de réseaux utilisant notamment TCP/IP. Le Web est un service qui fonctionne dessus et utilise des ressources reliées par des URL, souvent accessibles via HTTP/HTTPS.";
+        if(hasAny(s,"sécurité informatique","mot de passe"))return "Pour protéger un compte, utilise un mot de passe unique et long, active l'authentification à deux facteurs, garde les logiciels à jour et évite de partager les codes de connexion.";
+        if(hasAny(s,"synonyme","vocabulaire","sémantique","semantique","comprends-tu","comprendre une phrase"))return "Je reconnais quelques synonymes, formulations proches et fautes fréquentes grâce à des règles de normalisation. Je ne comprends pas encore librement toutes les phrases : si un mot est inconnu ou si la demande est trop ambiguë, je peux demander une reformulation.";
         if(s.contains("capacités")||s.contains("que sais-tu"))return "Je peux faire des calculs numériques avec fonctions, expliquer quelques notions scientifiques embarquées, mémoriser une note localement, donner date/heure, lancer certaines applications, écouter ponctuellement ou en service Vosk si installé. Mon savoir embarqué reste limité et extensible.";
         return null;
     }
-    void handle(String raw){if(raw==null||raw.trim().isEmpty())return;bubble("Vous : "+raw,true);String s=raw.toLowerCase(Locale.FRENCH).trim();
+    void handle(String raw){if(raw==null||raw.trim().isEmpty())return;bubble("Vous : "+raw,true);String s=normalize(raw);
         if(s.matches(".*\\b(bonjour|bonsoir|salut)\\b.*")){reply("Bonjour. Je suis à votre écoute. Que puis-je faire ?");return;}
         if(s.contains("heure")){reply("Il est "+new SimpleDateFormat("HH:mm",Locale.FRANCE).format(new Date())+".");return;}
         if(s.contains("date")){reply("Nous sommes le "+new SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).format(new Date())+".");return;}
