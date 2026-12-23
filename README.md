@@ -1,27 +1,23 @@
-# JARVIS Android v2
+# JARVIS Android — version 2 prototype
 
-Assistant Android expérimental, en français.
+Assistant vocal Android en français, inspiré du style JARVIS. Les fonctions ci-dessous sont des modules expérimentaux du code; elles doivent être validées sur appareil.
 
-## Fonctions intégrées dans le code v2
-1. Mot d'activation « Hey Jarvis » via service de reconnaissance Vosk en premier plan (après téléchargement du modèle et démarrage manuel).
-2. Reconnaissance française hors ligne par Vosk, modèle small français d'environ 41 Mo téléchargé au premier lancement.
-3. Service d'écoute de fond avec notification Android. Le système peut l'arrêter; l'utilisateur doit le démarrer et autoriser le micro.
-4. Réponses de commande améliorées, synonymes simples, retour honnête lorsqu'une réponse n'est pas dans le savoir local.
-5. Ouverture d'applications courantes; les fonctions Android avancées nécessitent des permissions/API spécifiques et ne sont pas toutes disponibles.
-6. Mémoire locale de notes et dernière réponse via SharedPreferences.
-7. Petit noyau de connaissances scientifiques/mathématiques embarqué (gravité, photosynthèse, atome, lumière, Newton, Pythagore).
-8. Calculs numériques étendus : parenthèses, priorités, puissances, racines, trigonométrie, logarithmes et fonctions usuelles.
-9. Réponses explicatives structurées et méthode de raisonnement élémentaire; ce n'est pas un modèle général de raisonnement IA.
-10. Base scientifique et technique initiale pouvant être étendue par fichiers de données, sans entraîner le modèle.
+## Les dix axes convenus
+1. **Mot-clé Hey Jarvis** : détection Vosk dans un service de premier plan, démarré manuellement.
+2. **Reconnaissance vocale hors ligne** : modèle français Vosk téléchargé dans l'application. Le téléchargement du modèle est distinct de l'APK.
+3. **Écoute écran éteint / arrière-plan** : service Android avec notification permanente; Android et les fabricants peuvent arrêter le micro/service, l'app doit rester autorisée.
+4. **Compréhension plus souple** : gestion de commandes courantes et quelques formulations; pas de LLM ni compréhension universelle.
+5. **Contrôle du téléphone** : lancement de certaines apps; les réglages sensibles demandent encore des actions explicites Android et ne sont pas tous contrôlables directement.
+6. **Mémoire persistante locale** : note et dernière réponse en SharedPreferences; ce n'est pas une mémoire autobiographique complète.
+7. **Base de connaissances embarquée** : faits initiaux sur sciences, physique, biologie et technologie, à enrichir.
+8. **Calculs plus avancés** : parenthèses, priorités, puissances, fonctions, racines, trigonométrie (degrés), logarithmes; calcul numérique, pas encore calcul symbolique complet.
+9. **Raisonnement élémentaire** : explications de lois et relations scientifiques et réponses transparentes quand le savoir local ne suffit pas. Pas encore raisonnement général comparable à un grand modèle.
+10. **Voix de style JARVIS** : TTS français du téléphone avec réglage de pitch/vitesse, préférant une voix locale quand Android en propose. La voix exacte du film ne peut pas être promise et la qualité dépend du moteur/voix installée.
 
-## Voix
-JARVIS utilise la synthèse vocale française disponible sur l'appareil, avec vitesse et hauteur ajustées et préférence pour une voix française locale. Cela ne reproduit pas la voix originale de Marvel. La voix hors ligne dépend d'une voix installée dans Android.
+## Dépendances / démarrage
+- Android Gradle, Java 17, Vosk Android et JNA.
+- L'utilisateur doit télécharger le modèle Vosk français depuis le bouton de l'app puis activer le service d'écoute et autoriser le microphone.
+- Le moteur TTS utilise les voix disponibles dans les paramètres Android.
 
-## Limites à connaître
-- Le modèle Vosk français est téléchargé séparément (environ 41 Mo); sa consommation en mémoire de fonctionnement est importante pour un téléphone à 2 Go de RAM physique. L'écoute continue peut ralentir l'appareil ou être stoppée par Android.
-- La reconnaissance du mot-clé est un prototype et peut déclencher par erreur ou manquer des phrases.
-- Le code ne contient pas encore de grand LLM local ni d'encyclopédie complète; les connaissances sont limitées aux réponses écrites dans l'app.
-- L'app doit être testée sur le téléphone; un build réussi ne garantit pas que chaque fonctionnalité marche dans toutes les conditions.
-
-## Compilation
-GitHub Actions compile l'APK debug et le publie en artefact ZIP de workflow.
+## Limites
+Cette version est un prototype. Une compilation verte signifie seulement que l'APK est construit; elle ne garantit pas que wake word, micro permanent, TTS local ou chaque commande fonctionnent sur tous les téléphones. Les modèles locaux plus gros et une encyclopédie exhaustive demandent ensuite une architecture dédiée et beaucoup de RAM/espace.
