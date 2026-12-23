@@ -9,6 +9,9 @@ public final class MathExpression {
         String s = input.toLowerCase(Locale.ROOT).trim()
                 .replaceFirst("^(calcule|calcul|résous|resous|combien font|résultat|resultat)\\s*", "")
                 .replace("×", "*").replace("÷", "/")
+                .replaceAll("multiplié par|multiplie par|fois", "*")
+                .replaceAll("divisé par|divise par", "/")
+                .replaceAll("\\bplus\\b", "+").replaceAll("\\bmoins\\b", "-")
                 .replace(" ", "").replace(",", ".")
                 .replaceAll("(?<=\\d)x(?=\\d)", "*")
                 .replaceAll("(?<=\\d)(?=\\()", "*")
@@ -42,28 +45,32 @@ public final class MathExpression {
         }
 
         double term() {
-            double v = power();
+            double v = unary();
             while (true) {
-                if (eat('*')) v *= power();
-                else if (eat('/')) v /= power();
-                else if (eat('%')) v %= power();
+                if (eat('*')) v *= unary();
+                else if (eat('/')) v /= unary();
+                else if (eat('%')) v %= unary();
                 else return v;
             }
-        }
-
-        double power() {
-            double v = unary();
-            while (eat('!')) {
-                if (v < 0 || v != Math.rint(v) || v > 170) throw new IllegalArgumentException("Factorielle définie ici pour les entiers de 0 à 170");
-                double f = 1; for (int i = 2; i <= (int)v; i++) f *= i; v = f;
-            }
-            if (eat('^')) v = Math.pow(v, power());
-            return v;
         }
 
         double unary() {
             if (eat('+')) return unary();
             if (eat('-')) return -unary();
+            return power();
+        }
+
+        double power() {
+            double v = primary();
+            while (eat('!')) {
+                if (v < 0 || v != Math.rint(v) || v > 170) throw new IllegalArgumentException("Factorielle définie ici pour les entiers de 0 à 170");
+                double f = 1; for (int i = 2; i <= (int)v; i++) f *= i; v = f;
+            }
+            if (eat('^')) v = Math.pow(v, unary());
+            return v;
+        }
+
+        double primary() {
             if (eat('(')) {
                 double v = expr();
                 if (!eat(')')) throw new IllegalArgumentException("Parenthèse manquante");
