@@ -23,22 +23,104 @@ public class MainActivity extends Activity {
     final int MIC=21; boolean ttsReady=false;
     @Override public void onCreate(Bundle b){super.onCreate(b); store=new JarvisStore(this); conversationId=store.newConversation("Nouvelle conversation"); buildUi(); initVoice(); greet();}
     void initVoice(){tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){ttsReady=true;tts.setLanguage(Locale.FRENCH);for(android.speech.tts.Voice v:tts.getVoices())if(v.getLocale().getLanguage().equals("fr")&&!v.isNetworkConnectionRequired()){tts.setVoice(v);break;}tts.setSpeechRate(.88f);tts.setPitch(.78f);}});}
-    void buildUi(){
-        getWindow().setStatusBarColor(Color.rgb(5,12,24));getWindow().setNavigationBarColor(Color.rgb(5,12,24));LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(10,6,10,8);root.setBackgroundColor(Color.rgb(5,12,24));
-        TextView title=new TextView(this);title.setText("◈  J A R V I S");title.setTextColor(Color.rgb(70,225,255));title.setTextSize(25);title.setGravity(Gravity.CENTER);title.setPadding(12,20,12,16);root.addView(title);
-        TextView sub=new TextView(this);sub.setText("SYSTÈME INTELLIGENT  •  "+store.learnedCount()+" SAVOIRS MÉMORISÉS");sub.setTextSize(11);sub.setTextColor(Color.LTGRAY);sub.setGravity(Gravity.CENTER);root.addView(sub);
-        TextView core=new TextView(this);core.setText("J");core.setTextColor(Color.rgb(90,235,255));core.setTextSize(34);core.setGravity(Gravity.CENTER);
-        android.graphics.drawable.GradientDrawable ring=new android.graphics.drawable.GradientDrawable();ring.setShape(android.graphics.drawable.GradientDrawable.OVAL);ring.setColor(Color.rgb(9,25,43));ring.setStroke(3,Color.rgb(45,205,235));core.setBackground(ring);
-        LinearLayout.LayoutParams coreParams=new LinearLayout.LayoutParams(82,82);coreParams.gravity=Gravity.CENTER;coreParams.setMargins(0,10,0,10);root.addView(core,coreParams);
-        LinearLayout nav=new LinearLayout(this);Button hist=new Button(this);hist.setText("☰  HISTORIQUES");hist.setOnClickListener(v->toggleHistory());nav.addView(hist,new LinearLayout.LayoutParams(0,48,1));Button fresh=new Button(this);fresh.setText("＋  NOUVEAU");fresh.setOnClickListener(v->newConversation());nav.addView(fresh,new LinearLayout.LayoutParams(0,48,1));root.addView(nav);historyPanel=new LinearLayout(this);historyPanel.setOrientation(1);historyPanel.setPadding(8,4,8,4);historyPanel.setBackgroundColor(Color.rgb(15,27,44));historyPanel.setVisibility(View.GONE);root.addView(historyPanel,new LinearLayout.LayoutParams(-1,-2));scroll=new ScrollView(this);chat=new LinearLayout(this);chat.setOrientation(1);chat.setPadding(12,8,12,8);scroll.addView(chat);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout row=new LinearLayout(this);row.setPadding(8,8,8,8);input=new EditText(this);input.setSingleLine(true);input.setHint("Écris à JARVIS…");input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(40,170,205)));input.setTextColor(Color.WHITE);input.setHintTextColor(Color.GRAY);row.addView(input,new LinearLayout.LayoutParams(0,52,1));
-        Button send=new Button(this);send.setText("ENVOYER");send.setOnClickListener(v->{String s=input.getText().toString();input.setText("");handle(s);});row.addView(send);
-        Button mic=new Button(this);mic.setText("🎙");mic.setOnClickListener(v->listenOnce());row.addView(mic);root.addView(row);
-        LinearLayout tools=new LinearLayout(this);Button wake=new Button(this);wake.setText("◉  HEY JARVIS");wake.setOnClickListener(v->startWake());tools.addView(wake,new LinearLayout.LayoutParams(0,52,1));
-        Button model=new Button(this);model.setText("VOIX HORS LIGNE");model.setOnClickListener(v->downloadModel());tools.addView(model,new LinearLayout.LayoutParams(0,52,1));root.addView(tools);
-        setContentView(root);
+    int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
+    android.graphics.drawable.GradientDrawable shape(int color,int stroke,int radius){
+        android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
+        d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;
     }
-    void bubble(String s,boolean user){TextView t=new TextView(this);t.setText(s);t.setTextColor(Color.WHITE);t.setTextSize(16);t.setPadding(14,12,14,12);t.setBackgroundColor(user?Color.rgb(25,65,105):Color.rgb(25,37,54));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);chat.addView(t,p);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}
+    Button hudButton(String label){
+        Button b=new Button(this);b.setText(label);b.setTextSize(12);b.setAllCaps(false);
+        b.setTextColor(Color.rgb(190,245,255));b.setMinHeight(dp(42));b.setMinimumHeight(dp(42));
+        b.setPadding(dp(12),0,dp(12),0);b.setBackground(shape(Color.rgb(12,38,59),Color.rgb(35,150,184),14));
+        return b;
+    }
+    void buildUi(){
+        getWindow().setStatusBarColor(Color.rgb(3,10,20));
+        getWindow().setNavigationBarColor(Color.rgb(3,10,20));
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        FrameLayout frame=new FrameLayout(this);
+        HudBackground wallpaper=new HudBackground(this);frame.addView(wallpaper,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout root=new LinearLayout(this);root.setOrientation(1);
+        root.setPadding(dp(12),dp(5),dp(12),dp(6));
+        frame.addView(root,new FrameLayout.LayoutParams(-1,-1));
+
+        LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView brand=new TextView(this);brand.setText("JARVIS");brand.setTextColor(Color.rgb(65,225,255));
+        brand.setTextSize(24);brand.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD));
+        brand.setLetterSpacing(.20f);top.addView(brand,new LinearLayout.LayoutParams(0,dp(42),1));
+        Button hist=hudButton("☰  Historique");hist.setOnClickListener(v->toggleHistory());
+        Button fresh=hudButton("＋ Nouveau");fresh.setOnClickListener(v->newConversation());
+        top.addView(hist,new LinearLayout.LayoutParams(-2,dp(40)));
+        LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-2,dp(40));fp.setMargins(dp(6),0,0,0);top.addView(fresh,fp);
+        root.addView(top);
+
+        LinearLayout hero=new LinearLayout(this);hero.setOrientation(1);hero.setGravity(Gravity.CENTER);
+        TextView orb=new TextView(this);orb.setText("J");orb.setTextColor(Color.rgb(110,240,255));orb.setTextSize(28);
+        orb.setGravity(Gravity.CENTER);orb.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        android.graphics.drawable.GradientDrawable halo=shape(Color.rgb(7,28,47),Color.rgb(52,220,250),60);
+        halo.setShape(android.graphics.drawable.GradientDrawable.OVAL);orb.setBackground(halo);
+        LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(dp(62),dp(62));op.setMargins(0,dp(4),0,dp(3));hero.addView(orb,op);
+        TextView status=new TextView(this);status.setText("SYSTÈME EN LIGNE  •  "+store.learnedCount()+" SAVOIRS");status.setTextColor(Color.rgb(111,190,211));status.setTextSize(10);status.setLetterSpacing(.12f);hero.addView(status);
+        root.addView(hero);
+
+        historyPanel=new LinearLayout(this);historyPanel.setOrientation(1);historyPanel.setPadding(dp(8),dp(4),dp(8),dp(4));
+        historyPanel.setBackground(shape(Color.rgb(7,23,39),Color.rgb(28,117,145),12));historyPanel.setVisibility(View.GONE);
+        root.addView(historyPanel,new LinearLayout.LayoutParams(-1,-2));
+
+        scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
+        chat=new LinearLayout(this);chat.setOrientation(1);chat.setPadding(dp(3),dp(8),dp(3),dp(8));
+        scroll.addView(chat,new ScrollView.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,0,1);cp.setMargins(0,dp(2),0,dp(4));root.addView(scroll,cp);
+
+        LinearLayout composer=new LinearLayout(this);composer.setOrientation(1);
+        composer.setPadding(dp(8),dp(7),dp(8),dp(7));composer.setBackground(shape(Color.rgb(5,20,34),Color.rgb(27,119,151),16));
+        LinearLayout entry=new LinearLayout(this);entry.setGravity(Gravity.CENTER_VERTICAL);
+        input=new EditText(this);input.setSingleLine(false);input.setMinLines(1);input.setMaxLines(3);
+        input.setTextSize(16);input.setTextColor(Color.WHITE);input.setHintTextColor(Color.rgb(125,159,174));
+        input.setHint("Écris à JARVIS…");input.setPadding(dp(12),dp(7),dp(8),dp(7));
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setBackground(shape(Color.rgb(10,32,49),Color.rgb(25,107,135),12));
+        entry.addView(input,new LinearLayout.LayoutParams(0,dp(52),1));
+        Button send=hudButton("➤");send.setTextSize(17);send.setTextColor(Color.WHITE);
+        send.setBackground(shape(Color.rgb(0,125,157),Color.rgb(70,220,245),12));
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(58),dp(50));sp.setMargins(dp(7),0,0,0);entry.addView(send,sp);
+        Button mic=hudButton("🎙");mic.setTextSize(18);mic.setOnClickListener(v->listenOnce());
+        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(52),dp(50));mp.setMargins(dp(6),0,0,0);entry.addView(mic,mp);
+        send.setOnClickListener(v->{String s=input.getText().toString().trim();if(!s.isEmpty()){input.setText("");handle(s);}});
+        composer.addView(entry);
+
+        HorizontalScrollView actionsScroll=new HorizontalScrollView(this);actionsScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
+        Button wake=hudButton("◉  Hey Jarvis");wake.setOnClickListener(v->startWake());actions.addView(wake,new LinearLayout.LayoutParams(-2,dp(38)));
+        Button model=hudButton("↓  Voix hors ligne");model.setOnClickListener(v->downloadModel());
+        LinearLayout.LayoutParams modp=new LinearLayout.LayoutParams(-2,dp(38));modp.setMargins(dp(7),0,0,0);actions.addView(model,modp);
+        actionsScroll.addView(actions);LinearLayout.LayoutParams asp=new LinearLayout.LayoutParams(-1,dp(42));asp.setMargins(0,dp(5),0,0);composer.addView(actionsScroll,asp);
+        root.addView(composer,new LinearLayout.LayoutParams(-1,-2));
+        setContentView(frame);
+    }
+    class HudBackground extends View {
+        final android.graphics.Paint p=new android.graphics.Paint(3);
+        HudBackground(Context c){super(c);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        @Override protected void onDraw(android.graphics.Canvas canvas){
+            super.onDraw(canvas);int w=getWidth(),h=getHeight();
+            p.setShader(new android.graphics.LinearGradient(0,0,w,h,Color.rgb(3,11,23),Color.rgb(5,23,39),android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(0,0,w,h,p);p.setShader(null);
+            p.setColor(Color.argb(22,54,194,224));p.setStrokeWidth(dp(1));
+            float cx=w*.5f,cy=h*.24f;
+            for(int r=dp(82);r<dp(230);r+=dp(26))canvas.drawCircle(cx,cy,r,p);
+            for(int x=dp(12);x<w;x+=dp(26))canvas.drawLine(x,0,x,h,p);
+            for(int y=dp(12);y<h;y+=dp(26))canvas.drawLine(0,y,w,y,p);
+            p.setColor(Color.argb(32,40,206,238));p.setStrokeWidth(dp(1));
+            canvas.drawCircle(cx,cy,dp(54),p);canvas.drawCircle(cx,cy,dp(72),p);
+        }
+    }
+    void bubble(String s,boolean user){
+        TextView t=new TextView(this);t.setText(s);t.setTextColor(Color.rgb(225,245,250));t.setTextSize(15);
+        t.setLineSpacing(dp(2),1.0f);t.setPadding(dp(14),dp(11),dp(14),dp(11));
+        t.setBackground(shape(user?Color.rgb(8,65,91):Color.rgb(12,31,49),user?Color.rgb(22,145,180):Color.rgb(36,100,125),14));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(5),0,dp(5));
+        chat.addView(t,p);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
+    }
     void reply(String s){bubble("JARVIS : "+s,false);if(store!=null&&conversationId>0)store.addMessage(conversationId,"assistant",s);say(s);remember(s);}
     void say(String s){if(ttsReady)tts.speak(s,TextToSpeech.QUEUE_ADD,null,"jarvis");}
     void greet(){reply("JARVIS version 2 en ligne. Je peux répondre à quelques questions embarquées, calculer, mémoriser une note et ouvrir certaines applications. La reconnaissance Vosk et l’écoute Hey Jarvis demandent l’installation du modèle français et l’autorisation du micro. Mon savoir reste limité : je préfère signaler ce que je ne sais pas.");}
