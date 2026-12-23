@@ -6,10 +6,11 @@ public final class MathExpression {
     private MathExpression() {}
 
     public static double eval(String input) {
-        String s = input.toLowerCase(Locale.ROOT)
-                .replace("calcule", "").replace("combien font", "")
+        String s = input.toLowerCase(Locale.ROOT).trim()
+                .replaceFirst("^(calcule|calcul|résous|resous|combien font|résultat|resultat)\\s*", "")
                 .replace("×", "*").replace("÷", "/")
-                .replace(" ", "").replace(",", ".");
+                .replace(" ", "").replace(",", ".")
+                .replaceAll("(?<=\\d)x(?=\\d)", "*");
         Parser p = new Parser(s);
         double value = p.expr();
         if (p.pos < s.length()) throw new IllegalArgumentException("Expression invalide");
