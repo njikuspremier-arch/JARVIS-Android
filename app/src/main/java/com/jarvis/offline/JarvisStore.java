@@ -34,6 +34,6 @@ public class JarvisStore extends SQLiteOpenHelper{
   }}finally{c.close();}
   return best;
  }
- public String findLearned(String s){Cursor c=getReadableDatabase().rawQuery("SELECT prompt,answer,fact,keywords FROM learned ORDER BY id DESC",null);try{while(c.moveToNext()){String p=c.getString(0),a=c.getString(1),f=c.getString(2),k=c.getString(3);if(p!=null&&!p.isEmpty()&&(s.equals(p)||s.contains(p)||p.contains(s)))return a;if(k!=null&&!k.isEmpty()){String[] ts=k.split(",");int h=0;for(String t:ts)if(t.length()>2&&s.contains(t))h++;if(h>=Math.min(2,ts.length)&&a!=null&&!a.isEmpty())return a;}if(f!=null&&!f.isEmpty()&&s.contains(f.toLowerCase(Locale.ROOT)))return a==null||a.isEmpty()?f:a;}}finally{c.close();}return null;}
+
  public int learnedCount(){Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM learned",null);try{return c.moveToFirst()?c.getInt(0):0;}finally{c.close();}}
 }
