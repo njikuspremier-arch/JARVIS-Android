@@ -19,15 +19,15 @@ import org.vosk.*;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-    TextToSpeech tts; LinearLayout chat; EditText input; ScrollView scroll;
+    TextToSpeech tts; LinearLayout chat; EditText input; ScrollView scroll; LinearLayout historyPanel; JarvisStore store; long conversationId=-1; boolean historyVisible=false; boolean firstUserMessage=true;
     final int MIC=21; boolean ttsReady=false;
-    @Override public void onCreate(Bundle b){super.onCreate(b); buildUi(); initVoice(); greet();}
+    @Override public void onCreate(Bundle b){super.onCreate(b); store=new JarvisStore(this); conversationId=store.newConversation("Nouvelle conversation"); buildUi(); initVoice(); greet();}
     void initVoice(){tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){ttsReady=true;tts.setLanguage(Locale.FRENCH);for(android.speech.tts.Voice v:tts.getVoices())if(v.getLocale().getLanguage().equals("fr")&&!v.isNetworkConnectionRequired()){tts.setVoice(v);break;}tts.setSpeechRate(.88f);tts.setPitch(.78f);}});}
     void buildUi(){
         LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(Color.rgb(8,15,29));
         TextView title=new TextView(this);title.setText("J A R V I S  //  V2");title.setTextColor(Color.rgb(40,220,255));title.setTextSize(24);title.setGravity(Gravity.CENTER);title.setPadding(12,20,12,16);root.addView(title);
         TextView sub=new TextView(this);sub.setText("Assistant vocal • calculs • savoir local • mémoire");sub.setTextColor(Color.LTGRAY);sub.setGravity(Gravity.CENTER);root.addView(sub);
-        scroll=new ScrollView(this);chat=new LinearLayout(this);chat.setOrientation(1);chat.setPadding(12,8,12,8);scroll.addView(chat);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout nav=new LinearLayout(this);Button hist=new Button(this);hist.setText("☰ Historique");hist.setOnClickListener(v->toggleHistory());nav.addView(hist,new LinearLayout.LayoutParams(0,48,1));Button fresh=new Button(this);fresh.setText("+ Nouveau");fresh.setOnClickListener(v->newConversation());nav.addView(fresh,new LinearLayout.LayoutParams(0,48,1));root.addView(nav);historyPanel=new LinearLayout(this);historyPanel.setOrientation(1);historyPanel.setPadding(8,4,8,4);historyPanel.setBackgroundColor(Color.rgb(15,27,44));historyPanel.setVisibility(View.GONE);root.addView(historyPanel,new LinearLayout.LayoutParams(-1,-2));scroll=new ScrollView(this);chat=new LinearLayout(this);chat.setOrientation(1);chat.setPadding(12,8,12,8);scroll.addView(chat);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout row=new LinearLayout(this);row.setPadding(8,8,8,8);input=new EditText(this);input.setSingleLine(true);input.setHint("Parle ou écris à JARVIS…");input.setTextColor(Color.WHITE);input.setHintTextColor(Color.GRAY);row.addView(input,new LinearLayout.LayoutParams(0,52,1));
         Button send=new Button(this);send.setText("Envoyer");send.setOnClickListener(v->{String s=input.getText().toString();input.setText("");handle(s);});row.addView(send);
         Button mic=new Button(this);mic.setText("🎙");mic.setOnClickListener(v->listenOnce());row.addView(mic);root.addView(row);
@@ -36,10 +36,15 @@ public class MainActivity extends Activity {
         setContentView(root);
     }
     void bubble(String s,boolean user){TextView t=new TextView(this);t.setText(s);t.setTextColor(Color.WHITE);t.setTextSize(16);t.setPadding(14,12,14,12);t.setBackgroundColor(user?Color.rgb(25,65,105):Color.rgb(25,37,54));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);chat.addView(t,p);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}
-    void reply(String s){bubble("JARVIS : "+s,false);say(s);remember(s);}
+    void reply(String s){bubble("JARVIS : "+s,false);if(store!=null&&conversationId>0)store.addMessage(conversationId,"assistant",s);say(s);remember(s);}
     void say(String s){if(ttsReady)tts.speak(s,TextToSpeech.QUEUE_ADD,null,"jarvis");}
     void greet(){reply("JARVIS version 2 en ligne. Je peux répondre à quelques questions embarquées, calculer, mémoriser une note et ouvrir certaines applications. La reconnaissance Vosk et l’écoute Hey Jarvis demandent l’installation du modèle français et l’autorisation du micro. Mon savoir reste limité : je préfère signaler ce que je ne sais pas.");}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent!=null&&intent.hasExtra("command"))handle(intent.getStringExtra("command"));else if(intent!=null&&intent.getBooleanExtra("wake",false))reply("Je vous écoute. Dites votre commande.");}
+
+    void toggleHistory(){historyVisible=!historyVisible;historyPanel.setVisibility(historyVisible?View.VISIBLE:View.GONE);if(historyVisible)renderHistory();}
+    void renderHistory(){historyPanel.removeAllViews();TextView h=new TextView(this);h.setText("HISTORIQUES — vider les messages conserve le titre");h.setTextColor(Color.rgb(40,220,255));h.setPadding(8,8,8,8);historyPanel.addView(h);for(String[] item:store.conversations()){LinearLayout line=new LinearLayout(this);TextView name=new TextView(this);name.setText("▸ "+item[1]);name.setTextColor(Color.WHITE);name.setTextSize(14);name.setPadding(8,10,8,10);line.addView(name,new LinearLayout.LayoutParams(0,-2,1));name.setOnClickListener(v->openConversation(Long.parseLong(item[0])));Button clear=new Button(this);clear.setText("Vider");clear.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("Effacer les messages en conservant le titre ?").setPositiveButton("Effacer",(d,w)->{long id=Long.parseLong(item[0]);store.clearConversation(id);if(conversationId==id){chat.removeAllViews();bubble("Contenu effacé. Titre conservé.",false);}renderHistory();}).setNegativeButton("Annuler",null).show());line.addView(clear);historyPanel.addView(line);}}
+    void openConversation(long id){conversationId=id;firstUserMessage=false;chat.removeAllViews();for(String[] m:store.messages(id))bubble(("user".equals(m[0])?"Vous : ":"JARVIS : ")+m[1],"user".equals(m[0]));historyVisible=false;historyPanel.setVisibility(View.GONE);}
+    void newConversation(){conversationId=store.newConversation("Nouvelle conversation");firstUserMessage=true;chat.removeAllViews();reply("Nouvelle conversation. Que puis-je faire ?");if(historyVisible)renderHistory();}
     void listenOnce(){try{Intent i=new Intent("android.speech.action.RECOGNIZE_SPEECH");i.putExtra("android.speech.extra.LANGUAGE_MODEL","free_form");i.putExtra("android.speech.extra.LANGUAGE","fr-FR");i.putExtra("android.speech.extra.PROMPT","Parle à JARVIS");startActivityForResult(i,10);}catch(Exception e){reply("Reconnaissance vocale système indisponible.");}}
     @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==10&&c==RESULT_OK&&d!=null){ArrayList<String>a=d.getStringArrayListExtra("android.speech.extra.RESULTS");if(a!=null&&!a.isEmpty())handle(a.get(0));}}
     void downloadModel(){
@@ -111,7 +116,12 @@ public class MainActivity extends Activity {
         if(s.contains("capacites")||s.contains("que sais tu")||s.contains("qu'est ce que tu sais")||s.contains("que peux tu faire"))return "Je peux faire des calculs numériques avec fonctions, expliquer quelques notions scientifiques embarquées, mémoriser une note localement, donner date/heure, lancer certaines applications, écouter ponctuellement ou en service Vosk si installé. Mon savoir embarqué reste limité et extensible.";
         return null;
     }
-    void handle(String raw){if(raw==null||raw.trim().isEmpty())return;bubble("Vous : "+raw,true);String s=normalize(raw);
+    void handle(String raw){if(raw==null||raw.trim().isEmpty())return;bubble("Vous : "+raw,true);if(store!=null&&conversationId>0){store.addMessage(conversationId,"user",raw);if(firstUserMessage){store.setTitle(conversationId,raw);firstUserMessage=false;}}String s=normalize(raw);
+
+        if(s.startsWith("apprends que ")||s.startsWith("retiens que ")||s.startsWith("memorise que ")){int ix=raw.toLowerCase(Locale.ROOT).indexOf("que");String fact=raw.substring(ix+2).trim();store.learn("",fact,fact,keywords(normalize(fact)));reply("C'est appris et enregistré dans ma mémoire permanente. Cette connaissance restera même si tu effaces cette conversation.");return;}
+        java.util.regex.Matcher teachMatcher=java.util.regex.Pattern.compile("on dit (.+?) en (.+?)[,: ]+(.+)").matcher(s);
+        if(teachMatcher.matches()){String subject=teachMatcher.group(1).trim(),language=teachMatcher.group(2).trim(),answer=teachMatcher.group(3).trim();String prompt="comment dit on "+subject+" en "+language;store.learn(prompt,answer,subject+" en "+language+" : "+answer,keywords(prompt));reply("J'ai appris : "+subject+" en "+language+" se dit "+answer+". Je conserverai cette connaissance même après suppression de la conversation.");return;}
+        String learned=store.findLearned(s);if(learned!=null){reply("D'après ce que tu m'as appris : "+learned);return;}
         if(s.matches(".*\\b(bonjour|bonsoir|salut)\\b.*")){reply("Bonjour. Je suis à votre écoute. Que puis-je faire ?");return;}
         if(s.contains("heure")){reply("Il est "+new SimpleDateFormat("HH:mm",Locale.FRANCE).format(new Date())+".");return;}
         if(s.contains("date")){reply("Nous sommes le "+new SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).format(new Date())+".");return;}
@@ -122,8 +132,9 @@ public class MainActivity extends Activity {
         if(s.startsWith("ouvre ")||s.startsWith("lance ")){openApp(s.replaceFirst("^(ouvre|lance)\\s+",""));return;}
         String q=knowledge(s);if(q!=null){reply(q);return;}
         if(s.startsWith("calcule ")||s.startsWith("calcul ")||s.startsWith("combien font ")||s.startsWith("résous ")||s.startsWith("resous ")||s.matches(".*[0-9].*[+*/x×÷^()-].*[0-9].*")||s.matches(".*(sqrt|sin|cos|tan|log|ln|exp|abs|asin|acos|atan|floor|ceil)\\s*\\(.*")){try{reply("Résultat : "+MathExpression.eval(s));return;}catch(Exception e){reply("Je n’ai pas compris cette expression. Exemples : sqrt(81), sin(30), log(100), 2^10, (5+3)*4. Les angles trigonométriques sont en degrés.");return;}}
-        reply("Je ne possède pas encore cette information dans mon savoir embarqué. Je préfère l'admettre plutôt que d'inventer. La base de connaissances et le moteur de raisonnement pourront être étendus.");
+        getSharedPreferences("jarvis_memory",0).edit().putString("last_unknown",raw).apply();reply("Je ne connais pas encore cette information. Tu peux me l'enseigner ainsi : « On dit bonjour en espagnol : hola » ou « Apprends que ... ». Je la conserverai séparément des conversations.");
     }
+    String keywords(String x){StringBuilder b=new StringBuilder();for(String w:x.split(" "))if(w.length()>2){if(b.length()>0)b.append(",");b.append(w);}return b.toString();}
     void openApp(String n){PackageManager pm=getPackageManager();String[] names={"youtube","chrome","whatsapp","facebook","paramètres","settings","calculatrice","camera","caméra","maps","google"};String[] pkgs={"com.google.android.youtube","com.android.chrome","com.whatsapp","com.facebook.katana","com.android.settings","com.android.settings","com.google.android.calculator","com.android.camera","com.android.camera","com.google.android.apps.maps","com.google.android.googlequicksearchbox"};for(int k=0;k<names.length;k++)if(n.contains(names[k])){Intent i=pm.getLaunchIntentForPackage(pkgs[k]);if(i!=null){startActivity(i);reply("J'ouvre "+n+".");return;}}reply("Application introuvable : "+n);}
     @Override public void onDestroy(){if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
 }
