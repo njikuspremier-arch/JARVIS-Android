@@ -30,7 +30,7 @@ public class JarvisStore extends SQLiteOpenHelper{
    if(p!=null&&!p.isEmpty()&&(query.equals(p)||query.contains(p)||p.contains(query)))return a==null||a.isEmpty()?f:a;
    int score=0;if(k!=null&&!k.isEmpty()){String[] ts=k.split(",");for(String t:ts){String term=t.trim();if(term.length()>2&&query.contains(term))score++;}}
    if(p!=null&&!p.isEmpty())for(String t:p.split("\\s+"))if(t.length()>3&&query.contains(t))score++;
-   if(score>bestScore&&score>=1){bestScore=score;best=a==null||a.isEmpty()?f:a;}
+   if(score>bestScore&&score>=2){bestScore=score;best=a==null||a.isEmpty()?f:a;}
   }}finally{c.close();}
   return best;
  }
