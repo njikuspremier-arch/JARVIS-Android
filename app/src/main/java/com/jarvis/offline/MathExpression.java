@@ -10,7 +10,11 @@ public final class MathExpression {
                 .replaceFirst("^(calcule|calcul|résous|resous|combien font|résultat|resultat)\\s*", "")
                 .replace("×", "*").replace("÷", "/")
                 .replace(" ", "").replace(",", ".")
-                .replaceAll("(?<=\\d)x(?=\\d)", "*");
+                .replaceAll("(?<=\\d)x(?=\\d)", "*")
+                .replaceAll("(?<=\\d)(?=\\()", "*")
+                .replaceAll("(?<=\\))(?=\\d|[a-z])", "*")
+                .replaceAll("(?<=\\d)(?=pi\\b)", "*")
+                .replaceAll("(?<=pi)(?=\\d|\\()", "*");
         Parser p = new Parser(s);
         double value = p.expr();
         if (p.pos < s.length()) throw new IllegalArgumentException("Expression invalide");
@@ -49,6 +53,10 @@ public final class MathExpression {
 
         double power() {
             double v = unary();
+            while (eat('!')) {
+                if (v < 0 || v != Math.rint(v) || v > 170) throw new IllegalArgumentException("Factorielle définie ici pour les entiers de 0 à 170");
+                double f = 1; for (int i = 2; i <= (int)v; i++) f *= i; v = f;
+            }
             if (eat('^')) v = Math.pow(v, power());
             return v;
         }
@@ -72,6 +80,10 @@ public final class MathExpression {
                 if (!eat(')')) throw new IllegalArgumentException("Parenthèse manquante");
                 switch (fn) {
                     case "sqrt": return Math.sqrt(x);
+                    case "cbrt": return Math.cbrt(x);
+                    case "sinh": return Math.sinh(x);
+                    case "cosh": return Math.cosh(x);
+                    case "tanh": return Math.tanh(x);
                     case "abs": return Math.abs(x);
                     case "sin": return Math.sin(Math.toRadians(x));
                     case "cos": return Math.cos(Math.toRadians(x));
