@@ -24,15 +24,15 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b){super.onCreate(b); store=new JarvisStore(this); conversationId=store.newConversation("Nouvelle conversation"); buildUi(); initVoice(); greet();}
     void initVoice(){tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){ttsReady=true;tts.setLanguage(Locale.FRENCH);for(android.speech.tts.Voice v:tts.getVoices())if(v.getLocale().getLanguage().equals("fr")&&!v.isNetworkConnectionRequired()){tts.setVoice(v);break;}tts.setSpeechRate(.88f);tts.setPitch(.78f);}});}
     void buildUi(){
-        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(Color.rgb(8,15,29));
-        TextView title=new TextView(this);title.setText("J A R V I S  //  V2");title.setTextColor(Color.rgb(40,220,255));title.setTextSize(24);title.setGravity(Gravity.CENTER);title.setPadding(12,20,12,16);root.addView(title);
-        TextView sub=new TextView(this);sub.setText("Assistant vocal • calculs • savoir local • mémoire");sub.setTextColor(Color.LTGRAY);sub.setGravity(Gravity.CENTER);root.addView(sub);
-        LinearLayout nav=new LinearLayout(this);Button hist=new Button(this);hist.setText("☰ Historique");hist.setOnClickListener(v->toggleHistory());nav.addView(hist,new LinearLayout.LayoutParams(0,48,1));Button fresh=new Button(this);fresh.setText("+ Nouveau");fresh.setOnClickListener(v->newConversation());nav.addView(fresh,new LinearLayout.LayoutParams(0,48,1));root.addView(nav);historyPanel=new LinearLayout(this);historyPanel.setOrientation(1);historyPanel.setPadding(8,4,8,4);historyPanel.setBackgroundColor(Color.rgb(15,27,44));historyPanel.setVisibility(View.GONE);root.addView(historyPanel,new LinearLayout.LayoutParams(-1,-2));scroll=new ScrollView(this);chat=new LinearLayout(this);chat.setOrientation(1);chat.setPadding(12,8,12,8);scroll.addView(chat);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout row=new LinearLayout(this);row.setPadding(8,8,8,8);input=new EditText(this);input.setSingleLine(true);input.setHint("Parle ou écris à JARVIS…");input.setTextColor(Color.WHITE);input.setHintTextColor(Color.GRAY);row.addView(input,new LinearLayout.LayoutParams(0,52,1));
-        Button send=new Button(this);send.setText("Envoyer");send.setOnClickListener(v->{String s=input.getText().toString();input.setText("");handle(s);});row.addView(send);
+        getWindow().setStatusBarColor(Color.rgb(5,12,24));getWindow().setNavigationBarColor(Color.rgb(5,12,24));LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(10,6,10,8);root.setBackgroundColor(Color.rgb(5,12,24));
+        TextView title=new TextView(this);title.setText("◈  J A R V I S");title.setTextColor(Color.rgb(70,225,255));title.setTextSize(25);title.setGravity(Gravity.CENTER);title.setPadding(12,20,12,16);root.addView(title);
+        TextView sub=new TextView(this);sub.setText("SYSTÈME INTELLIGENT  •  MÉMOIRE ACTIVE");sub.setTextSize(11);sub.setTextColor(Color.LTGRAY);sub.setGravity(Gravity.CENTER);root.addView(sub);
+        LinearLayout nav=new LinearLayout(this);Button hist=new Button(this);hist.setText("☰  HISTORIQUES");hist.setOnClickListener(v->toggleHistory());nav.addView(hist,new LinearLayout.LayoutParams(0,48,1));Button fresh=new Button(this);fresh.setText("＋  NOUVEAU");fresh.setOnClickListener(v->newConversation());nav.addView(fresh,new LinearLayout.LayoutParams(0,48,1));root.addView(nav);historyPanel=new LinearLayout(this);historyPanel.setOrientation(1);historyPanel.setPadding(8,4,8,4);historyPanel.setBackgroundColor(Color.rgb(15,27,44));historyPanel.setVisibility(View.GONE);root.addView(historyPanel,new LinearLayout.LayoutParams(-1,-2));scroll=new ScrollView(this);chat=new LinearLayout(this);chat.setOrientation(1);chat.setPadding(12,8,12,8);scroll.addView(chat);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout row=new LinearLayout(this);row.setPadding(8,8,8,8);input=new EditText(this);input.setSingleLine(true);input.setHint("Écris à JARVIS…");input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(40,170,205)));input.setTextColor(Color.WHITE);input.setHintTextColor(Color.GRAY);row.addView(input,new LinearLayout.LayoutParams(0,52,1));
+        Button send=new Button(this);send.setText("ENVOYER");send.setOnClickListener(v->{String s=input.getText().toString();input.setText("");handle(s);});row.addView(send);
         Button mic=new Button(this);mic.setText("🎙");mic.setOnClickListener(v->listenOnce());row.addView(mic);root.addView(row);
-        LinearLayout tools=new LinearLayout(this);Button wake=new Button(this);wake.setText("Hey Jarvis (veille)");wake.setOnClickListener(v->startWake());tools.addView(wake,new LinearLayout.LayoutParams(0,52,1));
-        Button model=new Button(this);model.setText("Installer voix hors ligne");model.setOnClickListener(v->downloadModel());tools.addView(model,new LinearLayout.LayoutParams(0,52,1));root.addView(tools);
+        LinearLayout tools=new LinearLayout(this);Button wake=new Button(this);wake.setText("◉  HEY JARVIS");wake.setOnClickListener(v->startWake());tools.addView(wake,new LinearLayout.LayoutParams(0,52,1));
+        Button model=new Button(this);model.setText("VOIX HORS LIGNE");model.setOnClickListener(v->downloadModel());tools.addView(model,new LinearLayout.LayoutParams(0,52,1));root.addView(tools);
         setContentView(root);
     }
     void bubble(String s,boolean user){TextView t=new TextView(this);t.setText(s);t.setTextColor(Color.WHITE);t.setTextSize(16);t.setPadding(14,12,14,12);t.setBackgroundColor(user?Color.rgb(25,65,105):Color.rgb(25,37,54));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,6,0,6);chat.addView(t,p);scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));}
@@ -116,15 +116,29 @@ public class MainActivity extends Activity {
         if(s.contains("capacites")||s.contains("que sais tu")||s.contains("qu'est ce que tu sais")||s.contains("que peux tu faire"))return "Je peux faire des calculs numériques avec fonctions, expliquer quelques notions scientifiques embarquées, mémoriser une note localement, donner date/heure, lancer certaines applications, écouter ponctuellement ou en service Vosk si installé. Mon savoir embarqué reste limité et extensible.";
         return null;
     }
+    boolean learnFrom(String raw,String normalized){
+        String r=raw.trim().toLowerCase(Locale.ROOT);
+        java.util.regex.Matcher m;
+        m=java.util.regex.Pattern.compile("^(?:on dit )?(.+?) en (.+?)[,:]\\s*(.+)$",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(r);
+        if(m.matches()){String subject=m.group(1).trim(),language=m.group(2).trim(),answer=m.group(3).trim();saveLearned("comment dit on "+subject+" en "+language,answer,subject+" en "+language+" : "+answer,subject+" "+language);return true;}
+        m=java.util.regex.Pattern.compile("^(.+?) en (.+?)\\s+(?:se dit|veut dire|signifie|c'est|est)\\s+(.+)$",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(r);
+        if(m.matches()){String subject=m.group(1).trim(),context=m.group(2).trim(),answer=m.group(3).trim();saveLearned(subject+" en "+context,answer,subject+" en "+context+" : "+answer,subject+" "+context);return true;}
+        m=java.util.regex.Pattern.compile("^(?:apprends|retiens|memorise|mémorise) que (.+?)\\s*(?:=|:|,|\\best\\b|\\bc'est\\b|\\bse dit\\b)\\s*(.+)$",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(r);
+        if(m.matches()){String subject=m.group(1).trim(),answer=m.group(2).trim();saveLearned(subject,answer,subject+" : "+answer,subject);return true;}
+        return false;
+    }
+    void saveLearned(String prompt,String answer,String fact,String terms){
+        String p=normalize(prompt);String k=keywords(normalize(terms));
+        store.learn(p,answer,fact,k);
+        reply("Apprentissage enregistré dans ma mémoire permanente : "+fact+". Cette connaissance survivra à l'effacement des messages de cette conversation.");
+    }
     void handle(String raw){if(raw==null||raw.trim().isEmpty())return;bubble("Vous : "+raw,true);if(store!=null&&conversationId>0){store.addMessage(conversationId,"user",raw);if(firstUserMessage){store.setTitle(conversationId,raw);firstUserMessage=false;}}String s=normalize(raw);
         android.content.SharedPreferences prefs=getSharedPreferences("jarvis_memory",0);
         boolean follow=s.matches("^(et )?(pourquoi|comment|explique davantage|developpe|donne un exemple|et ensuite|qu'est ce que cela signifie).*$");
         if(follow){String topic=prefs.getString("last_topic","");if(!topic.isEmpty())s=normalize(topic)+" "+s;}
         else if(!s.matches(".*\\b(bonjour|bonsoir|salut|heure|date)\\b.*"))prefs.edit().putString("last_topic",raw).apply();
 
-        if(s.startsWith("apprends que ")||s.startsWith("retiens que ")||s.startsWith("memorise que ")){int ix=raw.toLowerCase(Locale.ROOT).indexOf("que");String fact=raw.substring(ix+2).trim();store.learn("",fact,fact,keywords(normalize(fact)));reply("C'est appris et enregistré dans ma mémoire permanente. Cette connaissance restera même si tu effaces cette conversation.");return;}
-        java.util.regex.Matcher teachMatcher=java.util.regex.Pattern.compile("on dit (.+?) en (.+?)[,: ]+(.+)").matcher(s);
-        if(teachMatcher.matches()){String subject=teachMatcher.group(1).trim(),language=teachMatcher.group(2).trim(),answer=teachMatcher.group(3).trim();String prompt="comment dit on "+subject+" en "+language;store.learn(prompt,answer,subject+" en "+language+" : "+answer,keywords(prompt));reply("J'ai appris : "+subject+" en "+language+" se dit "+answer+". Je conserverai cette connaissance même après suppression de la conversation.");return;}
+        if(learnFrom(raw,s))return;
         String learned=store.findLearned(s);if(learned!=null){reply("D'après ce que tu m'as appris : "+learned);return;}
         if(s.matches(".*\\b(bonjour|bonsoir|salut)\\b.*")){reply("Bonjour. Je suis à votre écoute. Que puis-je faire ?");return;}
         if(s.contains("heure")){reply("Il est "+new SimpleDateFormat("HH:mm",Locale.FRANCE).format(new Date())+".");return;}
