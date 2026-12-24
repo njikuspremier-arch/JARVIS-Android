@@ -21,7 +21,7 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     TextToSpeech tts; LinearLayout chat; EditText input; ScrollView scroll; LinearLayout historyPanel; JarvisStore store; long conversationId=-1; boolean historyVisible=false; boolean firstUserMessage=true;
-    final int MIC=21; boolean ttsReady=false;
+    final int MIC=21, CONTACT=22; String pendingContact=""; boolean pendingDial=false; boolean ttsReady=false;
     @Override public void onCreate(Bundle b){super.onCreate(b); store=new JarvisStore(this); conversationId=store.newConversation("Nouvelle conversation"); buildUi(); initVoice(); greet();}
     void initVoice(){
         tts=new TextToSpeech(this,status->{
@@ -174,6 +174,7 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
         if(requestCode==MIC){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startWake();else reply("L'autorisation du microphone est nécessaire pour la reconnaissance vocale hors ligne.");}
+        if(requestCode==CONTACT){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)searchContact(pendingContact,pendingDial);else reply("L'accès aux contacts est refusé. Tu peux l'autoriser dans les paramètres Android.");}
     }
     @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==10&&c==RESULT_OK&&d!=null){ArrayList<String>a=d.getStringArrayListExtra("android.speech.extra.RESULTS");if(a!=null&&!a.isEmpty())handle(a.get(0));}}
     boolean modelInstalled(){
@@ -338,6 +339,7 @@ public class MainActivity extends Activity {
         }catch(Exception e){reply("Je n'arrive pas à ouvrir le navigateur.");}
     }
     void searchContact(String name,boolean dial){
+        if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED){pendingContact=name;pendingDial=dial;requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},CONTACT);return;}
         try{
             android.database.Cursor cur=getContentResolver().query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                 new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER},
