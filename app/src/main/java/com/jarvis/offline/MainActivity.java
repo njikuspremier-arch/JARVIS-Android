@@ -3,6 +3,7 @@ package com.jarvis.offline;
 import android.app.*;
 import android.os.*;
 import android.content.*;
+import android.net.Uri;
 import android.content.pm.PackageManager;
 import android.speech.tts.TextToSpeech;
 import android.view.Gravity;
