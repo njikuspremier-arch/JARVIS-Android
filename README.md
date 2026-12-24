@@ -64,3 +64,13 @@ Aucun grand modèle génératif n'est embarqué dans cette version. Sur un appar
 - **Le vrai moteur génératif local (LLM) n'est pas encore intégré** : Vosk ne fait que la reconnaissance vocale, et la base OfflineKnowledge répond à des fiches/règles. La prochaine intégration doit embarquer un runtime GGUF/llama.cpp ou LiteRT-LM et un modèle quantifié, avec téléchargement/validation, limites de mémoire, arrêt propre et tests sur le téléphone.
 - Sur un appareil avec 2 Go de RAM physique, il faut privilégier un modèle très petit (environ 0,3–0,5 milliard de paramètres quantifiés) et prévoir que les réponses seront moins fortes qu'un grand modèle cloud. Le modèle reste un téléchargement séparé de l'APK et peut occuper plusieurs centaines de Mo.
 - **Aucun modèle IA conversationnel ni moteur de synthèse web n'est prétendu présent tant que le runtime et le modèle ne sont pas compilés et testés.**
+
+
+## Phase « rattrapage des capacités conversationnelles »
+Cette version enrichit l'assistant déterministe avant tout ajout de cerveau hybride :
+- Normalisation française centralisée : accents, variantes courantes de commandes, erreurs de clavier/transcription fréquentes et synonymes de formulations.
+- Suivi des demandes de continuation : « explique davantage », « pourquoi », « donne un exemple », « plus simplement », etc., avec rattachement au dernier sujet.
+- Rappel du fil récent, dernière question et reformulation déjà présents, conservés.
+- Conservation de la base de savoirs, mémoire durable enseignée, calcul numérique, voix/Vosk, historique, lancement d'applications, contacts, composeur, musique locale et recherche via navigateur.
+- Le moteur reste basé sur des règles et une base de connaissances : la correction de phrases et le suivi de contexte améliorent l'interface conversationnelle, mais ne constituent pas une compréhension générale ni un raisonnement libre.
+- L'exhaustivité par rapport à Bella ne peut pas être garantie sans son code ou une liste de fonctions vérifiable. Cette mise à jour vise les capacités observées et souhaitées, sans prétendre copier un modèle inaccessible.
