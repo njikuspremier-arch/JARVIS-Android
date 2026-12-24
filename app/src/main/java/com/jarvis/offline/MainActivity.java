@@ -329,6 +329,36 @@ public class MainActivity extends Activity {
         store.learn(p,answer,fact,k);
         reply("Apprentissage enregistré dans ma mémoire permanente : "+fact+". Cette connaissance survivra à l'effacement des messages de cette conversation.");
     }
+
+    // Android action layer: web search, contact lookup/call handoff and local audio.
+    void searchWeb(String query){
+        try{
+            Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q="+Uri.encode(query)));
+            startActivity(i);reply("J'ouvre une recherche Internet sur : "+query+". Les résultats restent dans le navigateur; je ne les synthétise pas encore automatiquement.");
+        }catch(Exception e){reply("Je n'arrive pas à ouvrir le navigateur.");}
+    }
+    void searchContact(String name,boolean dial){
+        try{
+            android.database.Cursor cur=getContentResolver().query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER},
+                android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME+" LIKE ?",new String[]{"%"+name+"%"},
+                android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME+" ASC");
+            if(cur==null){reply("Je ne peux pas accéder aux contacts.");return;}
+            ArrayList<String[]> matches=new ArrayList<>();
+            while(cur.moveToNext()&&matches.size()<8)matches.add(new String[]{cur.getString(0),cur.getString(1)});
+            cur.close();
+            if(matches.isEmpty()){reply("Aucun contact trouvé pour "+name+". Vérifie que les contacts sont autorisés.");return;}
+            if(matches.size()==1){String[] m=matches.get(0);if(dial){startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(m[1]))));reply("J'ouvre le composeur pour "+m[0]+". Vérifie le numéro puis lance l'appel.");}else reply(m[0]+" : "+m[1]);return;}
+            String[] labels=new String[matches.size()];for(int x=0;x<matches.size();x++)labels[x]=matches.get(x)[0]+" — "+matches.get(x)[1];
+            new AlertDialog.Builder(this).setTitle("Quel contact ?").setItems(labels,(d,which)->{String[] m=matches.get(which);if(dial){startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(m[1]))));reply("Composeur ouvert pour "+m[0]+". Confirme l'appel sur le téléphone.");}else reply(m[0]+" : "+m[1]);}).setNegativeButton("Annuler",null).show();
+        }catch(SecurityException e){reply("Autorise l'accès aux contacts dans les paramètres Android puis réessaie.");}catch(Exception e){reply("Erreur lors de la recherche de contact.");}
+    }
+    void openLocalMusic(){
+        try{Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(Uri.parse("content://media/external/audio/media"),"audio/*");i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);reply("J'essaie d'ouvrir le lecteur audio pour ta musique locale. Le lecteur installé choisira les morceaux.");}
+        catch(Exception e){reply("Je n'ai pas trouvé de lecteur audio pour la musique locale.");}
+    }
+    boolean isWebRequest(String s){return s.startsWith("cherche sur internet ")||s.startsWith("recherche internet ")||s.startsWith("recherche sur le web ")||s.startsWith("google ")||s.startsWith("cherche en ligne ")||s.startsWith("actualite ");}
+    String webQuery(String s){return s.replaceFirst("^(cherche sur internet|recherche internet|recherche sur le web|google|cherche en ligne|actualite)\\s*","").trim();}
     void handle(String raw){if(raw==null||raw.trim().isEmpty())return;bubble("Vous : "+raw,true);if(store!=null&&conversationId>0){store.addMessage(conversationId,"user",raw);if(firstUserMessage){store.setTitle(conversationId,raw);firstUserMessage=false;}}String s=normalize(raw);
         android.content.SharedPreferences prefs=getSharedPreferences("jarvis_memory",0);
         boolean follow=s.matches("^(et )?(pourquoi|comment|explique davantage|developpe|detaille|donne un exemple|et ensuite|et ca|et cela|et lui|et elle|plus precisement|continue|resume|qu'est ce que cela signifie|quelle est la difference).*$");
@@ -343,7 +373,12 @@ public class MainActivity extends Activity {
         if(s.contains("souviens")||s.contains("memoire")||s.contains("derniere reponse")){String m=getSharedPreferences("jarvis_memory",0).getString("last_answer","Je n'ai pas encore de souvenir enregistré.");reply("Mon dernier souvenir de réponse : "+m);return;}
         if(s.startsWith("note ")||s.startsWith("memorise ")){String m=raw.substring(raw.indexOf(' ')+1);getSharedPreferences("jarvis_memory",0).edit().putString("note",m).apply();reply("Note enregistrée. Dis « rappelle ma note » pour la retrouver.");return;}
         if(s.contains("rappelle ma note")){reply(getSharedPreferences("jarvis_memory",0).getString("note","Aucune note enregistrée."));return;}
-        if(s.contains("aide")||s.contains("capacites")){reply("Je peux : discuter par règles et savoir embarqué, calculer avec fonctions, mémoriser une note, donner date/heure, lancer certaines apps, utiliser le micro ponctuel ou tenter l'écoute Hey Jarvis avec le modèle Vosk téléchargé. Je ne suis pas encore un grand modèle de langage complet.");return;}
+        if(s.contains("aide")||s.contains("capacites")){reply("Je peux discuter avec mon savoir embarqué, calculer, apprendre des faits durables, mémoriser une note, donner date/heure, lancer les apps installées, rechercher un contact, ouvrir le composeur, lancer la musique locale, ouvrir une recherche Internet, utiliser le micro et Hey Jarvis avec Vosk. Les réponses de connaissance et le raisonnement restent limités sans modèle de langage intégré.");return;}
+
+        if(isWebRequest(s)){searchWeb(webQuery(s));return;}
+        if(s.contains("musique locale")||s.contains("joue ma musique")||s.contains("ouvre musique")||s.contains("lance musique")||s.contains("mes morceaux")){openLocalMusic();return;}
+        if(s.startsWith("appelle ")||s.startsWith("appel ")){searchContact(s.replaceFirst("^(appelle|appel)\\s+","").trim(),true);return;}
+        if(s.startsWith("numero de ")||s.startsWith("numéro de ")||s.startsWith("telephone de ")||s.startsWith("téléphone de ")||s.startsWith("contact ")){searchContact(s.replaceFirst("^(numero de|numéro de|telephone de|téléphone de|contact)\\s+","").trim(),false);return;}
         if(s.startsWith("ouvre ")||s.startsWith("lance ")){openApp(s.replaceFirst("^(ouvre|lance)\\s+",""));return;}
         if(s.startsWith("calcule ")||s.startsWith("calcul ")||s.startsWith("combien font ")||s.startsWith("resous ")||s.matches(".*[0-9].*(?:[+*/x×÷^()-]|\\bplus\\b|\\bmoins\\b|\\bfois\\b|\\bdivise par\\b|\\bmultiplie par\\b).*[0-9].*")||s.matches(".*(sqrt|cbrt|sin|cos|tan|sinh|cosh|tanh|log|ln|exp|abs|asin|acos|atan|floor|ceil)\\s*\\(.*")||s.matches(".*\\d+!.*")){try{reply("Résultat : "+MathExpression.eval(s));return;}catch(Exception e){reply("Je n’ai pas compris cette expression. Exemples : sqrt(81), sin(30), log(100), 2^10, (5+3)*4. Les angles trigonométriques sont en degrés.");return;}}
         String pack=OfflineKnowledge.answer(s);if(pack!=null){reply(pack);return;}
