@@ -253,7 +253,7 @@ public class MainActivity extends Activity {
     void remember(String answer){getSharedPreferences("jarvis_memory",0).edit().putString("last_answer",answer).putLong("last_time",System.currentTimeMillis()).apply();}
     // Nettoie les phrases, corrige quelques erreurs fréquentes et ramène les synonymes vers des intentions connues.
     String normalize(String raw){
-        String s=raw.toLowerCase(Locale.FRENCH).trim();
+        String s=LanguageUnderstanding.clean(raw);
         s=java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+","");
         s=s.replaceAll("[’‘´]","'");
         s=s.replaceAll("\\b(jarv[iy]s|jerv[iy]s)\\b","jarvis");
@@ -363,7 +363,7 @@ public class MainActivity extends Activity {
     String webQuery(String s){return s.replaceFirst("^(cherche sur internet|recherche internet|recherche sur le web|google|cherche en ligne|actualite)\\s*","").trim();}
     void handle(String raw){if(raw==null||raw.trim().isEmpty())return;bubble("Vous : "+raw,true);if(store!=null&&conversationId>0){store.addMessage(conversationId,"user",raw);if(firstUserMessage){store.setTitle(conversationId,raw);firstUserMessage=false;}}String s=normalize(raw);
         android.content.SharedPreferences prefs=getSharedPreferences("jarvis_memory",0);
-        boolean follow=s.matches("^(et )?(pourquoi|comment|explique davantage|developpe|detaille|donne un exemple|et ensuite|et ca|et cela|et lui|et elle|plus precisement|continue|resume|qu'est ce que cela signifie|quelle est la difference).*$");
+        boolean follow=s.matches("^(et )?(pourquoi|comment|explique davantage|explique|developpe|detaille|donne un exemple|et ensuite|et ca|et cela|et lui|et elle|plus precisement|continue|resume|qu est ce que cela signifie|quelle est la difference|peux tu preciser|dis en plus|plus simplement|simple|repete|répète|pourquoi ca|comment ca).*$");
         if(follow){String topic=prefs.getString("last_topic","");if(!topic.isEmpty())s=normalize(topic)+" "+s;}
         else if(!s.matches(".*\\b(bonjour|bonsoir|salut|heure|date)\\b.*"))prefs.edit().putString("last_topic",raw).apply();
 
@@ -388,7 +388,7 @@ public class MainActivity extends Activity {
         if(s.contains("souviens")||s.contains("memoire")||s.contains("derniere reponse")){String m=getSharedPreferences("jarvis_memory",0).getString("last_answer","Je n'ai pas encore de souvenir enregistré.");reply("Mon dernier souvenir de réponse : "+m);return;}
         if(s.startsWith("note ")||s.startsWith("memorise ")){String m=raw.substring(raw.indexOf(' ')+1);getSharedPreferences("jarvis_memory",0).edit().putString("note",m).apply();reply("Note enregistrée. Dis « rappelle ma note » pour la retrouver.");return;}
         if(s.contains("rappelle ma note")){reply(getSharedPreferences("jarvis_memory",0).getString("note","Aucune note enregistrée."));return;}
-        if(s.contains("aide")||s.contains("capacites")){reply("Je peux discuter avec mon savoir embarqué, calculer, apprendre des faits durables, mémoriser une note, donner date/heure, lancer les apps installées, rechercher un contact, ouvrir le composeur, lancer la musique locale, ouvrir une recherche Internet, utiliser le micro et Hey Jarvis avec Vosk. Les réponses de connaissance et le raisonnement restent limités sans modèle de langage intégré.");return;}
+        if(s.contains("aide")||s.contains("capacites")){reply("Je peux discuter avec mon savoir embarqué, comprendre certaines formulations proches et fautes fréquentes, suivre un sujet sur quelques échanges, rappeler la dernière question ou reformuler ma réponse, calculer, apprendre des faits durables, mémoriser une note, donner date/heure, lancer les apps installées, rechercher un contact, ouvrir le composeur, lancer la musique locale, ouvrir une recherche Internet, utiliser le micro et Hey Jarvis avec Vosk. Mon dialogue et mon raisonnement restent limités : je ne suis pas encore un modèle génératif.");return;}
 
         if(isWebRequest(s)){searchWeb(webQuery(s));return;}
         if(s.contains("musique locale")||s.contains("joue ma musique")||s.contains("ouvre musique")||s.contains("lance musique")||s.contains("mes morceaux")){openLocalMusic();return;}
