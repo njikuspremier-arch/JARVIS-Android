@@ -22,7 +22,40 @@ public class MainActivity extends Activity {
     TextToSpeech tts; LinearLayout chat; EditText input; ScrollView scroll; LinearLayout historyPanel; JarvisStore store; long conversationId=-1; boolean historyVisible=false; boolean firstUserMessage=true;
     final int MIC=21; boolean ttsReady=false;
     @Override public void onCreate(Bundle b){super.onCreate(b); store=new JarvisStore(this); conversationId=store.newConversation("Nouvelle conversation"); buildUi(); initVoice(); greet();}
-    void initVoice(){tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){ttsReady=true;tts.setLanguage(Locale.FRENCH);for(android.speech.tts.Voice v:tts.getVoices())if(v.getLocale().getLanguage().equals("fr")&&!v.isNetworkConnectionRequired()){tts.setVoice(v);break;}tts.setSpeechRate(.88f);tts.setPitch(.78f);}});}
+    void initVoice(){
+        tts=new TextToSpeech(this,status->{
+            if(status==TextToSpeech.SUCCESS){
+                ttsReady=true;
+                tts.setLanguage(Locale.FRENCH);
+                android.speech.tts.Voice selected=null;
+                for(android.speech.tts.Voice v:tts.getVoices()){
+                    if(!v.getLocale().getLanguage().equals("fr")||v.isNetworkConnectionRequired())continue;
+                    String name=v.getName().toLowerCase(Locale.ROOT);
+                    if(name.contains("tom")||name.contains("miro")||name.contains("male")||name.contains("masculine")){
+                        selected=v;break;
+                    }
+                    if(selected==null)selected=v;
+                }
+                if(selected!=null)tts.setVoice(selected);
+                tts.setSpeechRate(.88f);
+                tts.setPitch(.88f);
+            }
+        });
+    }
+    void openNeuralVoiceSetup(){
+        new AlertDialog.Builder(this)
+            .setTitle("Voix neuronale française")
+            .setMessage("Pour une voix masculine plus naturelle et différente de la voix Android habituelle, JARVIS peut utiliser un moteur TTS neuronal installé sur le téléphone. Installe SherpaTTS, télécharge une voix française masculine (Miro ou Tom), puis choisis SherpaTTS dans les paramètres de synthèse vocale Android. Après cela, JARVIS utilisera ce moteur via son API vocale. La voix fonctionnera hors ligne après le téléchargement du modèle. Cette voix sera une voix d’assistant similaire dans le style, pas une copie exacte de la voix du film.")
+            .setPositiveButton("Paramètres de synthèse vocale",(d,w)->{
+                try{startActivity(new Intent("android.settings.TTS_SETTINGS"));}
+                catch(Exception e){reply("Les paramètres TTS ne sont pas disponibles sur ce téléphone.");}
+            })
+            .setNeutralButton("Installer le moteur",(d,w)->{
+                try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://f-droid.org/packages/org.woheller69.ttsengine/")));}
+                catch(Exception e){reply("Impossible d'ouvrir la page du moteur vocal.");}
+            })
+            .setNegativeButton("Fermer",null).show();
+    }
     int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
     android.graphics.drawable.GradientDrawable shape(int color,int stroke,int radius){
         android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
@@ -92,6 +125,7 @@ public class MainActivity extends Activity {
         HorizontalScrollView actionsScroll=new HorizontalScrollView(this);actionsScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
         Button wake=hudButton("◉  Hey Jarvis");wake.setOnClickListener(v->startWake());actions.addView(wake,new LinearLayout.LayoutParams(-2,dp(38)));
+        Button neural=hudButton("◉  Voix IA masculine");neural.setOnClickListener(v->openNeuralVoiceSetup());LinearLayout.LayoutParams nep=new LinearLayout.LayoutParams(-2,dp(38));nep.setMargins(dp(7),0,0,0);actions.addView(neural,nep);
         Button model=hudButton("↓  Voix hors ligne");model.setOnClickListener(v->downloadModel());
         LinearLayout.LayoutParams modp=new LinearLayout.LayoutParams(-2,dp(38));modp.setMargins(dp(7),0,0,0);actions.addView(model,modp);
         actionsScroll.addView(actions);LinearLayout.LayoutParams asp=new LinearLayout.LayoutParams(-1,dp(42));asp.setMargins(0,dp(5),0,0);composer.addView(actionsScroll,asp);
