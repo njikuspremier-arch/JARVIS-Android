@@ -50,3 +50,17 @@ Aucun grand modèle génératif n'est embarqué dans cette version. Sur un appar
 - Le lancement d'applications recherche aussi dans les noms des applications installées.
 - Le contrôle complet des paramètres Android, les appels aux contacts, la saisie universelle, le contrôle de musique locale et la recherche web avec synthèse ne sont pas tous implémentés dans cette branche.
 - Aucun LLM conversationnel généraliste ni voix de film n'est inclus. La voix dépend du moteur TTS français installé sur Android; Vosk ne fait que reconnaître la parole.
+
+
+## Extension des actions Android (mise à jour)
+- **Recherche Internet à la demande** : « Cherche sur Internet … », « Google … » ou « Cherche en ligne … » ouvre une recherche navigateur. Quand la base hors ligne ne trouve pas de réponse, JARVIS propose une recherche web ou l'apprentissage du fait. Les pages ne sont pas encore lues/synthétisées automatiquement par Jarvis.
+- **Contacts** : « Numéro de … » / « Contact … » cherche dans les contacts après demande de permission Android et présente les doublons pour choix.
+- **Appels** : « Appelle … » ouvre le composeur avec le contact sélectionné; l'utilisateur confirme l'appel manuellement.
+- **Musique locale** : « Ouvre musique », « Joue ma musique locale » ou « Mes morceaux » demande au lecteur audio Android de parcourir la bibliothèque locale.
+- Ces actions complètent le dialogue hors ligne, les historiques masqués, l'apprentissage SQLite et le lancement d'applications déjà présents.
+
+## Architecture hybride — état réel
+- Le routage des demandes, la mémoire durable, les actions Android et le recours manuel au navigateur sont séparés en logique dans l'application.
+- **Le vrai moteur génératif local (LLM) n'est pas encore intégré** : Vosk ne fait que la reconnaissance vocale, et la base OfflineKnowledge répond à des fiches/règles. La prochaine intégration doit embarquer un runtime GGUF/llama.cpp ou LiteRT-LM et un modèle quantifié, avec téléchargement/validation, limites de mémoire, arrêt propre et tests sur le téléphone.
+- Sur un appareil avec 2 Go de RAM physique, il faut privilégier un modèle très petit (environ 0,3–0,5 milliard de paramètres quantifiés) et prévoir que les réponses seront moins fortes qu'un grand modèle cloud. Le modèle reste un téléchargement séparé de l'APK et peut occuper plusieurs centaines de Mo.
+- **Aucun modèle IA conversationnel ni moteur de synthèse web n'est prétendu présent tant que le runtime et le modèle ne sont pas compilés et testés.**
