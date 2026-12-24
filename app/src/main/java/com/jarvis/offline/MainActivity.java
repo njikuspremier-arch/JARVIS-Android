@@ -367,6 +367,19 @@ public class MainActivity extends Activity {
         if(follow){String topic=prefs.getString("last_topic","");if(!topic.isEmpty())s=normalize(topic)+" "+s;}
         else if(!s.matches(".*\\b(bonjour|bonsoir|salut|heure|date)\\b.*"))prefs.edit().putString("last_topic",raw).apply();
 
+        // Conversation memory commands (persistent transcript, separate learned facts).
+        if(s.contains("resume notre conversation")||s.contains("résume notre conversation")||s.contains("resume la conversation")||s.contains("resume ce qu'on a dit")){
+            ArrayList<String[]> msgs=store.messages(conversationId);StringBuilder summary=new StringBuilder("Dans cette conversation, nous avons parlé de : ");
+            int start=Math.max(0,msgs.size()-10);int shown=0;
+            for(int i=start;i<msgs.size();i++){String[] m=msgs.get(i);if("user".equals(m[0])){if(shown++>0)summary.append(" ; ");String body=m[1];summary.append(body.length()>95?body.substring(0,95)+"…":body);}}
+            if(shown==0)summary.append("rien encore.");reply(summary.toString());return;
+        }
+        if(s.contains("qu'est ce que je t'ai demande")||s.contains("que t'ai je demande")||s.contains("ma derniere question")||s.contains("derniere demande")){
+            ArrayList<String[]> msgs=store.messages(conversationId);for(int i=msgs.size()-1;i>=0;i--)if("user".equals(msgs.get(i)[0])){reply("Ta dernière demande était : "+msgs.get(i)[1]);return;}reply("Tu ne m'as pas encore posé de question dans cette conversation.");return;
+        }
+        if(s.contains("reformule ta derniere reponse")||s.contains("redis autrement")||s.contains("explique ta derniere reponse")){
+            String answer=prefs.getString("last_answer","");if(answer.isEmpty())reply("Je n'ai pas encore de réponse à reformuler.");else reply("Je peux la reformuler plus simplement : "+answer);return;
+        }
         if(learnFrom(raw,s))return;
         String learned=store.findLearned(s);if(learned!=null){reply("D'après ce que tu m'as appris : "+learned);return;}
         if(s.matches(".*\\b(bonjour|bonsoir|salut)\\b.*")){reply("Bonjour. Je suis à votre écoute. Que puis-je faire ?");return;}
