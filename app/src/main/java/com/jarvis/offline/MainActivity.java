@@ -141,10 +141,77 @@ public class MainActivity extends Activity {
         if(requestCode==MIC){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startWake();else reply("L'autorisation du microphone est nécessaire pour la reconnaissance vocale hors ligne.");}
     }
     @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==10&&c==RESULT_OK&&d!=null){ArrayList<String>a=d.getStringArrayListExtra("android.speech.extra.RESULTS");if(a!=null&&!a.isEmpty())handle(a.get(0));}}
+    boolean modelInstalled(){
+        File model=new File(getFilesDir(),"vosk-model");
+        return new File(model,"am/final.mdl").isFile() &&
+               new File(model,"conf/model.conf").isFile() &&
+               new File(model,".installed").isFile();
+    }
     void downloadModel(){
-        new AlertDialog.Builder(this).setTitle("Modèle vocal français (41 Mo)").setMessage("Télécharger Vosk small français. Après installation, la reconnaissance peut fonctionner hors connexion. Le modèle demande environ 300 Mo de mémoire en fonctionnement.").setPositiveButton("Télécharger", (x,y)->new Thread(()->{
-            try{URL u=new URL("https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip");HttpURLConnection c=(HttpURLConnection)u.openConnection();c.setConnectTimeout(20000);c.setReadTimeout(60000);InputStream in=c.getInputStream();File zip=new File(getFilesDir(),"frmodel.zip");FileOutputStream out=new FileOutputStream(zip);byte[] b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);out.close();in.close();File dest=new File(getFilesDir(),"vosk-model");dest.mkdirs();ZipInputStream zi=new ZipInputStream(new FileInputStream(zip));ZipEntry e;byte[] buf=new byte[8192];while((e=zi.getNextEntry())!=null){String name=e.getName();String rel=name.substring(name.indexOf('/')+1);if(rel.isEmpty())continue;File f=new File(dest,rel);if(e.isDirectory())f.mkdirs();else{f.getParentFile().mkdirs();FileOutputStream fo=new FileOutputStream(f);int k;while((k=zi.read(buf))>0)fo.write(buf,0,k);fo.close();}zi.closeEntry();}zi.close();zip.delete();runOnUiThread(()->reply("Modèle français installé. Tu peux lancer l'écoute Hey Jarvis."));}catch(Exception e){runOnUiThread(()->reply("Échec du téléchargement ou de l'installation du modèle vocal."));}
-        }).start()).setNegativeButton("Annuler",null).show();
+        if(modelInstalled()){reply("Le modèle français Vosk est déjà installé et vérifié. Tu peux lancer Hey Jarvis.");return;}
+        final ProgressDialog progress=new ProgressDialog(this);
+        progress.setTitle("Installation du modèle vocal français");
+        progress.setMessage("Connexion au serveur…");progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        progress.setIndeterminate(true);progress.setCancelable(false);progress.setMax(100);progress.show();
+        new Thread(()->{
+            File zip=new File(getFilesDir(),"vosk-fr-download.tmp");
+            File staging=new File(getFilesDir(),"vosk-model-installing");
+            File dest=new File(getFilesDir(),"vosk-model");
+            HttpURLConnection connection=null;
+            try{
+                URL url=new URL("https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip");
+                connection=(HttpURLConnection)url.openConnection();
+                connection.setConnectTimeout(25000);connection.setReadTimeout(90000);
+                connection.setInstanceFollowRedirects(true);connection.connect();
+                int code=connection.getResponseCode();
+                if(code<200||code>=300)throw new IOException("HTTP "+code);
+                long total=connection.getContentLengthLong();
+                runOnUiThread(()->{progress.setIndeterminate(false);progress.setMessage("Téléchargement du modèle…");});
+                try(InputStream in=connection.getInputStream();FileOutputStream out=new FileOutputStream(zip)){
+                    byte[] bytes=new byte[16384];int n;long received=0;
+                    while((n=in.read(bytes))!=-1){out.write(bytes,0,n);received+=n;
+                        if(total>0){int percent=(int)Math.min(100,(received*100)/total);runOnUiThread(()->progress.setProgress(percent));}
+                    }
+                    out.getFD().sync();
+                }
+                if(zip.length()<10000000)throw new IOException("Archive trop petite, téléchargement incomplet");
+                if(staging.exists())deleteTree(staging);
+                if(!staging.mkdirs()&&!staging.isDirectory())throw new IOException("Impossible de créer le dossier temporaire");
+                String root="vosk-model-small-fr-0.22/";
+                try(ZipInputStream zin=new ZipInputStream(new BufferedInputStream(new FileInputStream(zip)))){
+                    ZipEntry entry;byte[] buf=new byte[16384];
+                    while((entry=zin.getNextEntry())!=null){
+                        String name=entry.getName();
+                        if(!name.startsWith(root))throw new IOException("Archive inattendue");
+                        String relative=name.substring(root.length());
+                        if(relative.isEmpty()){zin.closeEntry();continue;}
+                        File target=new File(staging,relative);
+                        if(!target.getCanonicalPath().startsWith(staging.getCanonicalPath()+File.separator))throw new IOException("Chemin d'archive invalide");
+                        if(entry.isDirectory())target.mkdirs();
+                        else{File parent=target.getParentFile();if(parent!=null)parent.mkdirs();
+                            try(FileOutputStream out=new FileOutputStream(target)){int n;while((n=zin.read(buf))!=-1)out.write(buf,0,n);}
+                        }
+                        zin.closeEntry();
+                    }
+                }
+                if(!new File(staging,"am/final.mdl").isFile()||!new File(staging,"conf/model.conf").isFile())throw new IOException("Le modèle extrait est incomplet");
+                try(FileOutputStream marker=new FileOutputStream(new File(staging,".installed"))){marker.write("vosk-model-small-fr-0.22 verified".getBytes("UTF-8"));marker.getFD().sync();}
+                if(dest.exists())deleteTree(dest);
+                if(!staging.renameTo(dest))throw new IOException("Impossible de finaliser l'installation");
+                if(!modelInstalled())throw new IOException("La vérification finale a échoué");
+                zip.delete();
+                runOnUiThread(()->{progress.dismiss();reply("Modèle Vosk français téléchargé, extrait et vérifié. Il est conservé sur le téléphone.");});
+            }catch(Exception ex){
+                zip.delete();deleteTree(staging);
+                String reason=ex.getMessage()==null?"Erreur réseau ou fichier invalide":ex.getMessage();
+                runOnUiThread(()->{progress.dismiss();reply("Installation Vosk échouée : "+reason+". Vérifie Internet puis réessaie avec le bouton « Voix hors ligne ».");});
+            }finally{if(connection!=null)connection.disconnect();}
+        }).start();
+    }
+    void deleteTree(File f){
+        if(f==null||!f.exists())return;
+        if(f.isDirectory()){File[] children=f.listFiles();if(children!=null)for(File child:children)deleteTree(child);}
+        f.delete();
     }
     void startWake(){if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;}File model=new File(getFilesDir(),"vosk-model");if(!new File(model,"am/final.mdl").exists()){reply("Installe d'abord le modèle vocal français avec le bouton dédié.");return;}Intent i=new Intent(this,WakeService.class);i.putExtra("model",model.getAbsolutePath());if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);reply("Écoute Hey Jarvis activée. Pour arrêter, utilise la notification JARVIS.");}
     void remember(String answer){getSharedPreferences("jarvis_memory",0).edit().putString("last_answer",answer).putLong("last_time",System.currentTimeMillis()).apply();}
