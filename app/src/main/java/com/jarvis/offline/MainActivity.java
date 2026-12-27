@@ -366,6 +366,36 @@ public class MainActivity extends Activity {
             new AlertDialog.Builder(this).setTitle("Quel contact ?").setItems(labels,(d,which)->{String[] m=matches.get(which);if(dial){startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(m[1]))));reply("Composeur ouvert pour "+m[0]+". Confirme l'appel sur le téléphone.");}else reply(m[0]+" : "+m[1]);}).setNegativeButton("Annuler",null).show();
         }catch(SecurityException e){reply("Autorise l'accès aux contacts dans les paramètres Android puis réessaie.");}catch(Exception e){reply("Erreur lors de la recherche de contact.");}
     }
+    void reportBattery(){
+        Intent i=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if(i==null){reply("Je ne peux pas lire l'état de la batterie.");return;}
+        int level=i.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),scale=i.getIntExtra(BatteryManager.EXTRA_SCALE,-1);
+        int pct=(level>=0&&scale>0)?Math.round(level*100f/scale):-1;
+        int status=i.getIntExtra(BatteryManager.EXTRA_STATUS,-1);
+        String charging=(status==BatteryManager.BATTERY_STATUS_CHARGING||status==BatteryManager.BATTERY_STATUS_FULL)?" et en charge":"";
+        reply(pct>=0?"Batterie à "+pct+" %"+charging+".":"Niveau de batterie indisponible.");
+    }
+    void adjustVolume(boolean up){
+        try{android.media.AudioManager a=(android.media.AudioManager)getSystemService(AUDIO_SERVICE);if(a!=null){a.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,up?android.media.AudioManager.ADJUST_RAISE:android.media.AudioManager.ADJUST_LOWER,android.media.AudioManager.FLAG_SHOW_UI);reply(up?"J'augmente le volume multimédia.":"Je baisse le volume multimédia.");}}
+        catch(Exception e){reply("Le réglage du volume n'est pas disponible.");}
+    }
+    void openSystemSettings(String kind){
+        Intent i;
+        if("bluetooth".equals(kind))i=new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS);
+        else if("wifi".equals(kind))i=new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS);
+        else if("alarme".equals(kind))i=new Intent(AlarmClock.ACTION_SHOW_ALARMS);
+        else i=new Intent(android.provider.Settings.ACTION_SETTINGS);
+        try{startActivity(i);reply("J'ouvre les réglages "+kind+" d'Android.");}
+        catch(Exception e){reply("Android ne permet pas d'ouvrir ces réglages sur ce téléphone.");}
+    }
+    void createTimer(String raw){
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\d+)\\s*(secondes?|secs?|minutes?|mins?|heures?|h)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(raw);
+        if(!m.find()){reply("Pour créer un minuteur, dis par exemple : « minuteur 5 minutes ».");return;}
+        int n=Integer.parseInt(m.group(1));String unit=m.group(2).toLowerCase(Locale.ROOT);int seconds=n;
+        if(unit.startsWith("min"))seconds=n*60;else if(unit.startsWith("h"))seconds=n*3600;
+        try{Intent i=new Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH,seconds).putExtra(AlarmClock.EXTRA_MESSAGE,"Minuteur JARVIS").putExtra(AlarmClock.EXTRA_SKIP_UI,false);startActivity(i);reply("Je transmets un minuteur de "+n+" "+unit+" à l'application Horloge Android pour validation.");}
+        catch(Exception e){reply("Impossible d'ouvrir l'application Horloge pour ce minuteur.");}
+    }
     void openLocalMusic(){
         try{Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(Uri.parse("content://media/external/audio/media"),"audio/*");i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);reply("J'essaie d'ouvrir le lecteur audio pour ta musique locale. Le lecteur installé choisira les morceaux.");}
         catch(Exception e){reply("Je n'ai pas trouvé de lecteur audio pour la musique locale.");}
@@ -414,6 +444,13 @@ public class MainActivity extends Activity {
         if(s.contains("rappelle ma note")){reply(getSharedPreferences("jarvis_memory",0).getString("note","Aucune note enregistrée."));return;}
         if(s.contains("aide")||s.contains("capacites")){reply("Je peux discuter avec mon savoir embarqué, comprendre certaines formulations proches et fautes fréquentes, suivre un sujet sur quelques échanges, rappeler la dernière question ou reformuler ma réponse, calculer, apprendre des faits durables, mémoriser une note, donner date/heure, lancer les apps installées, rechercher un contact, ouvrir le composeur, lancer la musique locale, ouvrir une recherche Internet, utiliser le micro et Hey Jarvis avec Vosk. Mon dialogue et mon raisonnement restent limités : je ne suis pas encore un modèle génératif.");return;}
 
+        if(s.contains("batterie")||s.contains("niveau de charge")){reportBattery();return;}
+        if(s.contains("augmente le volume")||s.contains("monte le volume")||s.contains("volume plus fort")){adjustVolume(true);return;}
+        if(s.contains("baisse le volume")||s.contains("diminue le volume")||s.contains("volume moins fort")){adjustVolume(false);return;}
+        if(s.contains("bluetooth")){openSystemSettings("bluetooth");return;}
+        if(s.contains("wifi")||s.contains("wi fi")){openSystemSettings("wifi");return;}
+        if(s.contains("ouvre les alarmes")||s.contains("ouvre alarme")||s.contains("réveille moi")){openSystemSettings("alarme");return;}
+        if(s.contains("minuteur")||s.contains("timer")){createTimer(raw);return;}
         if(isWebRequest(s)){searchWeb(webQuery(s));return;}
         if(s.contains("musique locale")||s.contains("joue ma musique")||s.contains("ouvre musique")||s.contains("lance musique")||s.contains("mes morceaux")){openLocalMusic();return;}
         if(s.startsWith("appelle ")||s.startsWith("appel ")){searchContact(s.replaceFirst("^(appelle|appel)\\s+","").trim(),true);return;}
