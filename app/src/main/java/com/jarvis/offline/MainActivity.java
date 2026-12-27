@@ -383,7 +383,7 @@ public class MainActivity extends Activity {
         Intent i;
         if("bluetooth".equals(kind))i=new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS);
         else if("wifi".equals(kind))i=new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS);
-        else if("alarme".equals(kind))i=new Intent(AlarmClock.ACTION_SHOW_ALARMS);
+        else if("alarme".equals(kind))i=new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS);
         else i=new Intent(android.provider.Settings.ACTION_SETTINGS);
         try{startActivity(i);reply("J'ouvre les réglages "+kind+" d'Android.");}
         catch(Exception e){reply("Android ne permet pas d'ouvrir ces réglages sur ce téléphone.");}
@@ -393,7 +393,7 @@ public class MainActivity extends Activity {
         if(!m.find()){reply("Pour créer un minuteur, dis par exemple : « minuteur 5 minutes ».");return;}
         int n=Integer.parseInt(m.group(1));String unit=m.group(2).toLowerCase(Locale.ROOT);int seconds=n;
         if(unit.startsWith("min"))seconds=n*60;else if(unit.startsWith("h"))seconds=n*3600;
-        try{Intent i=new Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH,seconds).putExtra(AlarmClock.EXTRA_MESSAGE,"Minuteur JARVIS").putExtra(AlarmClock.EXTRA_SKIP_UI,false);startActivity(i);reply("Je transmets un minuteur de "+n+" "+unit+" à l'application Horloge Android pour validation.");}
+        try{Intent i=new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH,seconds).putExtra(android.provider.AlarmClock.EXTRA_MESSAGE,"Minuteur JARVIS").putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI,false);startActivity(i);reply("Je transmets un minuteur de "+n+" "+unit+" à l'application Horloge Android pour validation.");}
         catch(Exception e){reply("Impossible d'ouvrir l'application Horloge pour ce minuteur.");}
     }
     void openLocalMusic(){
