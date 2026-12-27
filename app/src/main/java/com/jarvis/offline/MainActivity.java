@@ -333,6 +333,16 @@ public class MainActivity extends Activity {
     }
 
     // Android action layer: web search, contact lookup/call handoff and local audio.
+    void summarizeWebPage(String address){
+        String key=getSharedPreferences("jarvis_cloud",0).getString("api_key","");
+        if(key.isEmpty()||!hasInternet()){reply("Pour lire et résumer une page web, configure d'abord l'IA connectée et vérifie Internet. Les réponses hors ligne restent disponibles.");return;}
+        bubble("JARVIS : Je lis la page et prépare une synthèse…",false);
+        new Thread(()->{try{
+            String page=WebResearch.fetchText(address);
+            String question="Résume et analyse cette page web en français clair. Distingue les faits principaux, les points importants et les limites éventuelles. N'invente rien; précise si le contenu semble incomplet. URL : "+address+"\\nCONTENU EXTRAIT :\\n"+page;
+            askCloud(question,key);
+        }catch(Exception e){runOnUiThread(()->reply("Lecture de la page impossible : "+e.getMessage()));}}).start();
+    }
     void searchWeb(String query){
         try{
             Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q="+Uri.encode(query)));
@@ -371,7 +381,11 @@ public class MainActivity extends Activity {
         bubble("JARVIS : Je réfléchis avec l'IA connectée…",false);
         new Thread(()->{try{StringBuilder prompt=new StringBuilder("Tu es JARVIS, assistant Android francophone. Réponds en français clair, logique, structuré et adapté à la question. Ne prétends pas effectuer une action Android si elle n'a pas été exécutée. Si tu ignores un fait ou s'il est incertain, dis-le.\\nGuides de raisonnement et connaissances : ");for(String note:CloudBrainNotes.TOPICS)prompt.append(note).append(" ");prompt.append("\\nQuestion utilisateur : ").append(question);String context=prompt.toString();JSONObject part=new JSONObject().put("text",context);JSONObject body=new JSONObject().put("contents",new org.json.JSONArray().put(new JSONObject().put("parts",new org.json.JSONArray().put(part)))).put("generationConfig",new JSONObject().put("temperature",0.35).put("maxOutputTokens",1200));URL url=new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+URLEncoder.encode(key,"UTF-8"));HttpURLConnection c=(HttpURLConnection)url.openConnection();c.setRequestMethod("POST");c.setConnectTimeout(20000);c.setReadTimeout(60000);c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json; charset=utf-8");try(OutputStream o=c.getOutputStream()){o.write(body.toString().getBytes("UTF-8"));}int code=c.getResponseCode();InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);String json=out.toString("UTF-8");if(code<200||code>=300)throw new IOException("Erreur API "+code+" : "+json);JSONObject root=new JSONObject(json);String answer=root.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text").trim();runOnUiThread(()->reply(answer));c.disconnect();}catch(Exception e){runOnUiThread(()->reply("L'IA connectée n'a pas répondu ("+e.getMessage()+"). Je peux continuer hors ligne ou réessayer quand le réseau/la clé API sera corrigé."));}}).start();
     }
-    void handle(String raw){if(raw==null||raw.trim().isEmpty())return;bubble("Vous : "+raw,true);if(store!=null&&conversationId>0){store.addMessage(conversationId,"user",raw);if(firstUserMessage){store.setTitle(conversationId,raw);firstUserMessage=false;}}String s=normalize(raw);
+    void handle(String raw){if(raw==null||raw.trim().isEmpty())return;bubble("Vous : "+raw,true);if(store!=null&&conversationId>0){store.addMessage(conversationId,"user",raw);if(firstUserMessage){store.setTitle(conversationId,raw);firstUserMessage=false;}}if(raw.toLowerCase(Locale.ROOT).matches("(?s).*(résume|resume|analyse|explique|lis)\\s+(cette\\s+)?(page|site|lien)\\s+https?://.*")){
+            java.util.regex.Matcher um=java.util.regex.Pattern.compile("https?://[^\\s]+",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(raw);
+            if(um.find()){summarizeWebPage(um.group());return;}
+        }
+        String s=normalize(raw);
         android.content.SharedPreferences prefs=getSharedPreferences("jarvis_memory",0);
         boolean follow=s.matches("^(et )?(pourquoi|comment|explique davantage|explique|developpe|detaille|donne un exemple|et ensuite|et ca|et cela|et lui|et elle|plus precisement|continue|resume|qu est ce que cela signifie|quelle est la difference|peux tu preciser|dis en plus|plus simplement|simple|repete|répète|pourquoi ca|comment ca).*$");
         if(follow){String topic=prefs.getString("last_topic","");if(!topic.isEmpty())s=normalize(topic)+" "+s;}
