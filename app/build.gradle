@@ -17,8 +17,8 @@ android {
         applicationId 'com.jarvis.offline'
         minSdk 24
         targetSdk 28
-        versionCode 10
-        versionName '3.3'
+        versionCode 11
+        versionName '3.4'
     }
 }
 
