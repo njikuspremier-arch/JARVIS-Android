@@ -21,7 +21,7 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     TextToSpeech tts; LinearLayout chat; EditText input; ScrollView scroll; LinearLayout historyPanel; JarvisStore store; long conversationId=-1; boolean historyVisible=false; boolean firstUserMessage=true;
-    final int MIC=21, CONTACT=22; String pendingContact=""; boolean pendingDial=false; boolean ttsReady=false;
+    final int MIC=21, CONTACT=22; String pendingContact=""; boolean pendingDial=false; boolean ttsReady=false; ArrayList<String[]> pendingChoices=null; boolean pendingChoiceDial=false;
     @Override public void onCreate(Bundle b){super.onCreate(b); store=new JarvisStore(this); conversationId=store.newConversation("Nouvelle conversation"); buildUi(); initVoice(); greet();}
     void initVoice(){
         tts=new TextToSpeech(this,status->{
@@ -175,7 +175,7 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
         if(requestCode==MIC){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startWake();else reply("L'autorisation du microphone est nécessaire pour la reconnaissance vocale hors ligne.");}
-        if(requestCode==CONTACT){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)searchContact(pendingContact,pendingDial);else reply("L'accès aux contacts est refusé. Tu peux l'autoriser dans les paramètres Android.");}
+        if(requestCode==CONTACT){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)searchContact(pendingContact,pendingDial);else reply("L'accès aux contacts est refusé. Tu peux l'autoriser dans les paramètres Android.");}if(requestCode==23){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)placeCall("le contact sélectionné",pendingContact);else reply("L’autorisation d’appel est refusée. Je ne peux pas lancer l’appel automatiquement.");}
     }
     @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==10&&c==RESULT_OK&&d!=null){ArrayList<String>a=d.getStringArrayListExtra("android.speech.extra.RESULTS");if(a!=null&&!a.isEmpty())handle(a.get(0));}}
     boolean modelInstalled(){
@@ -250,7 +250,7 @@ public class MainActivity extends Activity {
         if(f.isDirectory()){File[] children=f.listFiles();if(children!=null)for(File child:children)deleteTree(child);}
         f.delete();
     }
-    void startWake(){if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;}File model=new File(getFilesDir(),"vosk-model");if(!new File(model,"am/final.mdl").exists()){reply("Installe d'abord le modèle vocal français avec le bouton dédié.");return;}Intent i=new Intent(this,WakeService.class);i.putExtra("model",model.getAbsolutePath());if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);reply("Écoute Hey Jarvis activée. Pour arrêter, utilise la notification JARVIS.");}
+    void startWake(){try{if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;}File model=new File(getFilesDir(),"vosk-model");if(!modelInstalled()){reply("Le modèle vocal est absent ou incomplet. Télécharge-le une seule fois avec Voix hors ligne.");return;}Intent i=new Intent(this,WakeService.class);i.putExtra("model",model.getAbsolutePath());if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);reply("Écoute Hey Jarvis activée. Utilise la notification JARVIS pour l’arrêter.");}catch(Exception e){reply("Je n’ai pas pu démarrer l’écoute : "+e.getClass().getSimpleName()+". Vérifie l’autorisation Micro et redémarre Jarvis.");}}
     void remember(String answer){getSharedPreferences("jarvis_memory",0).edit().putString("last_answer",answer).putLong("last_time",System.currentTimeMillis()).apply();}
     // Nettoie les phrases, corrige quelques erreurs fréquentes et ramène les synonymes vers des intentions connues.
     String normalize(String raw){
@@ -343,13 +343,8 @@ public class MainActivity extends Activity {
             askCloud(question,key);
         }catch(Exception e){runOnUiThread(()->reply("Lecture de la page impossible : "+e.getMessage()));}}).start();
     }
-    void searchWeb(String query){
-        try{
-            Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q="+Uri.encode(query)));
-            startActivity(i);reply("J'ouvre une recherche Internet sur : "+query+". Les résultats restent dans le navigateur; je ne les synthétise pas encore automatiquement.");
-        }catch(Exception e){reply("Je n'arrive pas à ouvrir le navigateur.");}
-    }
-    void searchContact(String name,boolean dial){
+    void searchWeb(String query){String key=getSharedPreferences("jarvis_cloud",0).getString("api_key","");if(key.isEmpty()){reply("Pour répondre aux recherches web directement dans Jarvis, configure une clé IA dans le bouton IA connectée. Aucun navigateur ne sera ouvert automatiquement.");return;}if(!hasInternet()){reply("Internet est désactivé. Je peux répondre avec mes connaissances hors ligne, mais pas faire une recherche actuelle.");return;}askCloud("Recherche sur le Web et réponds directement dans Jarvis à cette question : "+query+". Utilise les sources web si disponibles, indique les faits importants et signale l'incertitude.",key);}
+    void searchContact(String name,boolean dial){if(name==null||name.trim().isEmpty()){reply("Dis le nom de la personne à appeler.");return;}
         if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED){pendingContact=name;pendingDial=dial;requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},CONTACT);return;}
         try{
             android.database.Cursor cur=getContentResolver().query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
@@ -361,11 +356,12 @@ public class MainActivity extends Activity {
             while(cur.moveToNext()&&matches.size()<8)matches.add(new String[]{cur.getString(0),cur.getString(1)});
             cur.close();
             if(matches.isEmpty()){reply("Aucun contact trouvé pour "+name+". Vérifie que les contacts sont autorisés.");return;}
-            if(matches.size()==1){String[] m=matches.get(0);if(dial){startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(m[1]))));reply("J'ouvre le composeur pour "+m[0]+". Vérifie le numéro puis lance l'appel.");}else reply(m[0]+" : "+m[1]);return;}
+            if(matches.size()==1){String[] m=matches.get(0);if(dial)placeCall(m[0],m[1]);else reply(m[0]+" : "+m[1]);return;}
             String[] labels=new String[matches.size()];for(int x=0;x<matches.size();x++)labels[x]=matches.get(x)[0]+" — "+matches.get(x)[1];
-            new AlertDialog.Builder(this).setTitle("Quel contact ?").setItems(labels,(d,which)->{String[] m=matches.get(which);if(dial){startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(m[1]))));reply("Composeur ouvert pour "+m[0]+". Confirme l'appel sur le téléphone.");}else reply(m[0]+" : "+m[1]);}).setNegativeButton("Annuler",null).show();
+            pendingChoices=matches;pendingChoiceDial=dial;StringBuilder list=new StringBuilder("J’ai trouvé plusieurs contacts : ");for(int x=0;x<matches.size();x++)list.append("\n").append(x+1).append(". ").append(matches.get(x)[0]);reply(list+"\nDis le numéro du choix ou le nom complet.");
         }catch(SecurityException e){reply("Autorise l'accès aux contacts dans les paramètres Android puis réessaie.");}catch(Exception e){reply("Erreur lors de la recherche de contact.");}
     }
+    void placeCall(String name,String number){try{if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.CALL_PHONE)!=PackageManager.PERMISSION_GRANTED){pendingContact=number;requestPermissions(new String[]{Manifest.permission.CALL_PHONE},23);reply("Autorise une fois les appels téléphoniques pour permettre à Jarvis de lancer l’appel.");return;}Intent call=new Intent(Intent.ACTION_CALL,Uri.parse("tel:"+Uri.encode(number)));startActivity(call);reply("J’appelle "+name+".");}catch(Exception e){try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(number))));reply("Le lancement direct est bloqué par Android. Le composeur est ouvert pour "+name+".");}catch(Exception x){reply("Impossible de lancer l’appel pour "+name+".");}}}
     void reportBattery(){
         Intent i=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if(i==null){reply("Je ne peux pas lire l'état de la batterie.");return;}
@@ -463,7 +459,7 @@ public class MainActivity extends Activity {
         String dialog=OfflineDialogue.answer(s,prefs.getString("last_topic",raw));if(dialog!=null){reply(dialog);return;}
         String pack=OfflineKnowledge.answer(s);if(pack!=null){reply(pack);return;}
         String q=knowledge(s);if(q!=null){reply(q);return;}
-        getSharedPreferences("jarvis_memory",0).edit().putString("last_unknown",raw).apply();reply("Je n'ai pas de réponse fiable hors ligne. Tu peux m'enseigner ce fait, ou lancer une recherche Internet.");new AlertDialog.Builder(this).setTitle("Information inconnue hors ligne").setMessage("JARVIS n'a pas trouvé de réponse fiable dans sa mémoire. Veux-tu chercher sur Internet maintenant ?").setPositiveButton("Rechercher",(d,w)->searchWeb(raw)).setNeutralButton("M'enseigner",(d,w)->reply("Enseigne-moi avec : Apprends que question = réponse. Je conserverai ce fait hors des historiques.")).setNegativeButton("Plus tard",null).show();
+        String cloudKey=getSharedPreferences("jarvis_cloud",0).getString("api_key","");if(!cloudKey.isEmpty()&&hasInternet()){askCloud("Question utilisateur : "+raw+". Réponds directement comme JARVIS, en français clair et sans ouvrir de navigateur. Si la demande concerne un fait récent, cherche sur le Web si ton outil de recherche est disponible; sinon précise que tu ne peux pas vérifier en direct.",cloudKey);return;}reply("Je n'ai pas trouvé de réponse fiable dans mes connaissances hors ligne. Reformule si possible ou configure l'IA connectée pour que je puisse te répondre directement. Je ne lance pas de navigateur et je ne propose pas de fiche d'entraînement.");
     }
     boolean isDeviceAction(String s){return s.startsWith("ouvre ")||s.startsWith("lance ")||s.startsWith("appelle ")||s.startsWith("appel ")||s.startsWith("numero de ")||s.startsWith("numéro de ")||s.startsWith("contact ")||s.contains("musique locale")||s.contains("joue ma musique")||s.startsWith("calcule ")||s.startsWith("calcul ")||s.startsWith("combien font ")||s.startsWith("resous ")||s.contains("eteins le telephone")||s.contains("éteins le téléphone");}
     String keywords(String x){StringBuilder b=new StringBuilder();for(String w:x.split(" "))if(w.length()>2){if(b.length()>0)b.append(",");b.append(w);}return b.toString();}
