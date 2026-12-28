@@ -1,4 +1,4 @@
-# JARVIS Android — version 3.4 (code 11)
+# JARVIS Android — version 3.5 (code 12)
 
 Assistant Android en français, prototype évolutif inspiré de JARVIS.
 
