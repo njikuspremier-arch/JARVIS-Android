@@ -6,6 +6,7 @@ import android.content.*;
 import android.net.Uri;
 import android.content.pm.PackageManager;
 import android.speech.tts.TextToSpeech;
+import android.media.*;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
