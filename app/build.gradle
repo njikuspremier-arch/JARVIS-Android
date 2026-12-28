@@ -2,7 +2,7 @@ plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 android {
  namespace 'com.jarvis.offline'
  compileSdk 35
- defaultConfig { applicationId 'com.jarvis.offline'; minSdk 23; targetSdk 28; versionCode 8; versionName '3.1' }
+ defaultConfig { applicationId 'com.jarvis.offline'; minSdk 24; targetSdk 28; versionCode 8; versionName '3.1' }
 }
 dependencies {
  implementation 'net.java.dev.jna:jna:5.13.0'
