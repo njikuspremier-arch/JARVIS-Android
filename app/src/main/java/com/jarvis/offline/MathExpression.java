@@ -66,7 +66,7 @@ public final class MathExpression {
                 if (v < 0 || v != Math.rint(v) || v > 170) throw new IllegalArgumentException("Factorielle définie ici pour les entiers de 0 à 170");
                 double f = 1; for (int i = 2; i <= (int)v; i++) f *= i; v = f;
             }
-            if (eat('^')) v = Math.pow(v, unary());
+            if (eat('^')) v = Math.pow(v, power());
             return v;
         }
 
