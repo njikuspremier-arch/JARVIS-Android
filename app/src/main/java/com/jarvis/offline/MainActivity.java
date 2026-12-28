@@ -159,7 +159,7 @@ public class MainActivity extends Activity {
     }
     void reply(String s){bubble("JARVIS : "+s,false);if(store!=null&&conversationId>0)store.addMessage(conversationId,"assistant",s);say(s);remember(s);}
     void say(String s){if(ttsReady)tts.speak(s,TextToSpeech.QUEUE_ADD,null,"jarvis");}
-    void greet(){reply("JARVIS version 2.4 en ligne. Je peux consulter ma base de connaissances hors ligne, apprendre des faits durables, effectuer des calculs numériques, mémoriser des notes et ouvrir certaines applications. La reconnaissance Vosk et l’écoute Hey Jarvis demandent l’installation du modèle français et l’autorisation du micro. Mon savoir reste limité : je préfère signaler ce que je ne sais pas.");}
+    void greet(){reply("JARVIS version 3.1 en ligne. Je peux consulter ma base de connaissances hors ligne, apprendre des faits durables, effectuer des calculs numériques, mémoriser des notes et ouvrir certaines applications. La reconnaissance Vosk et l’écoute Hey Jarvis demandent l’installation du modèle français et l’autorisation du micro. Mon savoir reste limité : je préfère signaler ce que je ne sais pas.");}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent!=null&&intent.hasExtra("command"))handle(intent.getStringExtra("command"));else if(intent!=null&&intent.getBooleanExtra("wake",false))reply("Je vous écoute. Dites votre commande.");}
 
     void toggleHistory(){historyVisible=!historyVisible;historyPanel.setVisibility(historyVisible?View.VISIBLE:View.GONE);if(historyVisible)renderHistory();}
@@ -167,95 +167,45 @@ public class MainActivity extends Activity {
     void openConversation(long id){conversationId=id;firstUserMessage=false;chat.removeAllViews();for(String[] m:store.messages(id))bubble(("user".equals(m[0])?"Vous : ":"JARVIS : ")+m[1],"user".equals(m[0]));historyVisible=false;historyPanel.setVisibility(View.GONE);}
     void newConversation(){conversationId=store.newConversation("Nouvelle conversation");firstUserMessage=true;chat.removeAllViews();reply("Nouvelle conversation. Que puis-je faire ?");if(historyVisible)renderHistory();}
     void listenOnce(){
-        try{
-            Intent speech=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            speech.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            speech.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,"fr-FR");
-            speech.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"fr-FR");
-            speech.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,"Parle à JARVIS");
-            if(speech.resolveActivity(getPackageManager())!=null)startActivityForResult(speech,10);
-            else reply("Aucun service de reconnaissance vocale ponctuelle n’est installé. Pour Hey Jarvis en continu, utilise le modèle Vosk.");
-        }catch(Exception e){reply("La reconnaissance vocale ponctuelle n’a pas pu démarrer : "+e.getClass().getSimpleName());}
+        if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;}
+        if(!whisperModelInstalled()){reply("Le moteur vocal Whisper français n'est pas installé. Appuie sur « Modèle vocal français » pour le télécharger directement dans Jarvis.");return;}
+        final ProgressDialog p=new ProgressDialog(this);p.setTitle("Reconnaissance vocale Whisper");p.setMessage("Enregistrement… parle maintenant (8 secondes maximum).");p.setIndeterminate(true);p.setCancelable(false);p.show();
+        new Thread(()->{File wav=new File(getCacheDir(),"jarvis-speech.wav");try{
+            recordWav(wav,8000);
+            runOnUiThread(()->p.setMessage("Whisper transcrit ta phrase en français…"));
+            WhisperBridge.INSTANCE.initialize(getApplicationContext(),new File(getFilesDir(),"whisper-tiny.bin").getAbsolutePath());
+            String text=WhisperBridge.INSTANCE.transcribe(wav.getAbsolutePath());
+            runOnUiThread(()->{p.dismiss();if(text==null||text.trim().isEmpty())reply("Je n'ai pas réussi à reconnaître la phrase. Parle un peu plus près du micro et réessaie.");else handle(text);});
+        }catch(Exception e){String msg=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();runOnUiThread(()->{p.dismiss();reply("La transcription Whisper a échoué : "+msg);});}finally{wav.delete();}},"Jarvis-Whisper-Transcription").start();
     }
-    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
+    void recordWav(File target,int durationMs)throws Exception{
+        int rate=16000,channel=AudioFormat.CHANNEL_IN_MONO,encoding=AudioFormat.ENCODING_PCM_16BIT;
+        int min=AudioRecord.getMinBufferSize(rate,channel,encoding);if(min<=0)throw new IOException("Configuration micro invalide");
+        AudioRecord rec=new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,rate,channel,encoding,Math.max(min*2,8192));
+        if(rec.getState()!=AudioRecord.STATE_INITIALIZED){rec.release();throw new IOException("Microphone non initialisé");}
+        int samples=rate*durationMs/1000;byte[] pcm=new byte[samples*2];short[] buf=new short[4096];int at=0;
+        try{rec.startRecording();long end=System.currentTimeMillis()+durationMs;while(at<samples*2&&System.currentTimeMillis()<end){int n=rec.read(buf,0,Math.min(buf.length,(samples*2-at)/2));if(n>0){for(int z=0;z<n&&at<pcm.length;z++){pcm[at++]=(byte)(buf[z]&255);pcm[at++]=(byte)((buf[z]>>8)&255);}}} }finally{try{rec.stop();}catch(Exception ignored){}rec.release();}
+        try(DataOutputStream out=new DataOutputStream(new BufferedOutputStream(new FileOutputStream(target)))){out.writeBytes("RIFF");writeLe(out,36+at,4);out.writeBytes("WAVE");out.writeBytes("fmt ");writeLe(out,16,4);writeLe(out,1,2);writeLe(out,1,2);writeLe(out,rate,4);writeLe(out,rate*2,4);writeLe(out,2,2);writeLe(out,16,2);out.writeBytes("data");writeLe(out,at,4);out.write(pcm,0,at);}
+    }
+    void writeLe(DataOutputStream o,int v,int n)throws IOException{for(int i=0;i<n;i++)o.writeByte((v>>(8*i))&255);}
+@Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
         if(requestCode==MIC){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startWake();else reply("L'autorisation du microphone est nécessaire pour la reconnaissance vocale hors ligne.");}
         if(requestCode==CONTACT){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)searchContact(pendingContact,pendingDial);else reply("L'accès aux contacts est refusé. Tu peux l'autoriser dans les paramètres Android.");}if(requestCode==23){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)placeCall("le contact sélectionné",pendingContact);else reply("L’autorisation d’appel est refusée. Je ne peux pas lancer l’appel automatiquement.");}
     }
     @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==10&&c==RESULT_OK&&d!=null){ArrayList<String>a=d.getStringArrayListExtra("android.speech.extra.RESULTS");if(a!=null&&!a.isEmpty())handle(a.get(0));}}
-    boolean modelInstalled(){
-        File model=new File(getFilesDir(),"vosk-model");
-        return new File(model,"am/final.mdl").isFile() &&
-               new File(model,"conf/model.conf").isFile() &&
-               new File(model,".installed").isFile();
-    }
+    boolean whisperModelInstalled(){File f=new File(getFilesDir(),"whisper-tiny.bin");return f.isFile()&&f.length()>70000000;}
+    boolean modelInstalled(){return whisperModelInstalled();}
     void downloadModel(){
-        if(modelInstalled()){reply("Le modèle français Vosk est déjà installé et vérifié. Tu peux lancer Hey Jarvis.");return;}
-        final ProgressDialog progress=new ProgressDialog(this);
-        progress.setTitle("Installation du modèle vocal français");
-        progress.setMessage("Connexion au serveur…");progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        progress.setIndeterminate(true);progress.setCancelable(false);progress.setMax(100);progress.show();
-        new Thread(()->{
-            File zip=new File(getFilesDir(),"vosk-fr-download.tmp");
-            File staging=new File(getFilesDir(),"vosk-model-installing");
-            File dest=new File(getFilesDir(),"vosk-model");
-            HttpURLConnection connection=null;
-            try{
-                URL url=new URL("https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip");
-                connection=(HttpURLConnection)url.openConnection();
-                connection.setConnectTimeout(25000);connection.setReadTimeout(90000);
-                connection.setInstanceFollowRedirects(true);connection.connect();
-                int code=connection.getResponseCode();
-                if(code<200||code>=300)throw new IOException("HTTP "+code);
-                long total=connection.getContentLengthLong();
-                runOnUiThread(()->{progress.setIndeterminate(false);progress.setMessage("Téléchargement du modèle…");});
-                try(InputStream in=connection.getInputStream();FileOutputStream out=new FileOutputStream(zip)){
-                    byte[] bytes=new byte[16384];int n;long received=0;
-                    while((n=in.read(bytes))!=-1){out.write(bytes,0,n);received+=n;
-                        if(total>0){int percent=(int)Math.min(100,(received*100)/total);runOnUiThread(()->progress.setProgress(percent));}
-                    }
-                    out.getFD().sync();
-                }
-                if(zip.length()<10000000)throw new IOException("Archive trop petite, téléchargement incomplet");
-                if(staging.exists())deleteTree(staging);
-                if(!staging.mkdirs()&&!staging.isDirectory())throw new IOException("Impossible de créer le dossier temporaire");
-                String root="vosk-model-small-fr-0.22/";
-                try(ZipInputStream zin=new ZipInputStream(new BufferedInputStream(new FileInputStream(zip)))){
-                    ZipEntry entry;byte[] buf=new byte[16384];
-                    while((entry=zin.getNextEntry())!=null){
-                        String name=entry.getName();
-                        if(!name.startsWith(root))throw new IOException("Archive inattendue");
-                        String relative=name.substring(root.length());
-                        if(relative.isEmpty()){zin.closeEntry();continue;}
-                        File target=new File(staging,relative);
-                        if(!target.getCanonicalPath().startsWith(staging.getCanonicalPath()+File.separator))throw new IOException("Chemin d'archive invalide");
-                        if(entry.isDirectory())target.mkdirs();
-                        else{File parent=target.getParentFile();if(parent!=null)parent.mkdirs();
-                            try(FileOutputStream out=new FileOutputStream(target)){int n;while((n=zin.read(buf))!=-1)out.write(buf,0,n);}
-                        }
-                        zin.closeEntry();
-                    }
-                }
-                if(!new File(staging,"am/final.mdl").isFile()||!new File(staging,"conf/model.conf").isFile())throw new IOException("Le modèle extrait est incomplet");
-                try(FileOutputStream marker=new FileOutputStream(new File(staging,".installed"))){marker.write("vosk-model-small-fr-0.22 verified".getBytes("UTF-8"));marker.getFD().sync();}
-                if(dest.exists())deleteTree(dest);
-                if(!staging.renameTo(dest))throw new IOException("Impossible de finaliser l'installation");
-                if(!modelInstalled())throw new IOException("La vérification finale a échoué");
-                zip.delete();
-                runOnUiThread(()->{progress.dismiss();reply("Modèle Vosk français téléchargé, extrait et vérifié. Il est conservé sur le téléphone.");});
-            }catch(Exception ex){
-                zip.delete();deleteTree(staging);
-                String reason=ex.getMessage()==null?"Erreur réseau ou fichier invalide":ex.getMessage();
-                runOnUiThread(()->{progress.dismiss();reply("Installation Vosk échouée : "+reason+". Vérifie Internet puis réessaie avec le bouton « Voix hors ligne ».");});
-            }finally{if(connection!=null)connection.disconnect();}
-        }).start();
+        if(whisperModelInstalled()){reply("Le moteur Whisper Tiny multilingue est déjà installé. Il transcrit le français hors ligne.");return;}
+        final ProgressDialog progress=new ProgressDialog(this);progress.setTitle("Moteur vocal français Whisper");progress.setMessage("Téléchargement direct du modèle (~78 Mo)…");progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);progress.setIndeterminate(false);progress.setCancelable(false);progress.setMax(100);progress.show();
+        new Thread(()->{File tmp=new File(getFilesDir(),"whisper-tiny-download.tmp"),dest=new File(getFilesDir(),"whisper-tiny.bin");HttpURLConnection conn=null;try{
+            URL url=new URL("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin");conn=(HttpURLConnection)url.openConnection();conn.setConnectTimeout(25000);conn.setReadTimeout(120000);conn.setInstanceFollowRedirects(true);conn.setRequestProperty("User-Agent","JARVIS-Android/3.1");conn.connect();int code=conn.getResponseCode();if(code<200||code>=300)throw new IOException("HTTP "+code);long total=conn.getContentLengthLong();byte[] b=new byte[16384];long received=0;try(InputStream in=conn.getInputStream();FileOutputStream out=new FileOutputStream(tmp)){int n;while((n=in.read(b))!=-1){out.write(b,0,n);received+=n;if(total>0){int pct=(int)Math.min(100,received*100/total);runOnUiThread(()->{progress.setIndeterminate(false);progress.setProgress(pct);progress.setMessage("Whisper Tiny : "+pct+" %");});}}out.getFD().sync();}
+            if(tmp.length()<70000000)throw new IOException("Le fichier téléchargé est incomplet (moins de 70 Mo)");if(dest.exists()&&!dest.delete())throw new IOException("Impossible de remplacer l'ancien modèle");if(!tmp.renameTo(dest))throw new IOException("Impossible d'installer le modèle dans le stockage privé de Jarvis");WhisperBridge.INSTANCE.initialize(getApplicationContext(),dest.getAbsolutePath());runOnUiThread(()->{progress.dismiss();reply("Whisper Tiny multilingue est installé et prêt. La transcription française fonctionne hors ligne, directement dans Jarvis.");});
+        }catch(Exception e){tmp.delete();String msg=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();runOnUiThread(()->{progress.dismiss();reply("Téléchargement ou initialisation de Whisper impossible : "+msg+". Réessaie avec Internet stable.");});}finally{if(conn!=null)conn.disconnect();}},"Jarvis-Whisper-Model-Download").start();
     }
-    void deleteTree(File f){
-        if(f==null||!f.exists())return;
-        if(f.isDirectory()){File[] children=f.listFiles();if(children!=null)for(File child:children)deleteTree(child);}
-        f.delete();
-    }
-    void startWake(){try{if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;}File model=new File(getFilesDir(),"vosk-model");if(!modelInstalled()){reply("Le modèle vocal français n’est pas installé. Appuie une seule fois sur « Voix hors ligne » pour le télécharger, puis réessaie.");return;}Intent i=new Intent(this,WakeService.class);i.putExtra("model",model.getAbsolutePath());if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);reply("J’active l’écoute Hey Jarvis en arrière-plan. Android affichera une notification persistante avec le bouton Arrêter.");}catch(SecurityException e){reply("Android a bloqué le microphone en arrière-plan. Vérifie l’autorisation Micro et l’accès au microphone dans les paramètres rapides.");}catch(Exception e){reply("Échec du démarrage vocal ("+e.getClass().getSimpleName()+"). Jarvis reste ouvert : vérifie le modèle et l’autorisation Micro.");}}
+    void deleteTree(File f){if(f==null||!f.exists())return;if(f.isDirectory()){File[] a=f.listFiles();if(a!=null)for(File x:a)deleteTree(x);}f.delete();}
+void startWake(){try{if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;}File model=new File(getFilesDir(),"whisper-tiny.bin");if(!whisperModelInstalled()){reply("Le modèle vocal français n’est pas installé. Appuie une seule fois sur « Voix hors ligne » pour le télécharger, puis réessaie.");return;}Intent i=new Intent(this,WakeService.class);i.putExtra("model",model.getAbsolutePath());if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);reply("J’active l’écoute Hey Jarvis avec Whisper en arrière-plan. Android affichera une notification persistante avec le bouton Arrêter.");}catch(SecurityException e){reply("Android a bloqué le microphone en arrière-plan. Vérifie l’autorisation Micro et l’accès au microphone dans les paramètres rapides.");}catch(Exception e){reply("Échec du démarrage vocal ("+e.getClass().getSimpleName()+"). Jarvis reste ouvert : vérifie le modèle et l’autorisation Micro.");}}
     void remember(String answer){getSharedPreferences("jarvis_memory",0).edit().putString("last_answer",answer).putLong("last_time",System.currentTimeMillis()).apply();}
     // Nettoie les phrases, corrige quelques erreurs fréquentes et ramène les synonymes vers des intentions connues.
     String normalize(String raw){
