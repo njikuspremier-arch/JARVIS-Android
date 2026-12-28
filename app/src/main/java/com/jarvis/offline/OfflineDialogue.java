@@ -44,7 +44,7 @@ public final class OfflineDialogue {
             if (fact != null) return "Définition / explication de " + subject + " : " + fact;
         }
         if (contains(q, "que peux tu faire", "tes capacites", "tes capacités", "tes fonctions")) {
-            return "Fonctions hors ligne : calcul numérique (priorités, parenthèses, puissances, factorielle, racines, trigonométrie, logarithmes et fonctions usuelles); fiches de savoirs embarquées; faits et notes enseignés conservés dans SQLite après suppression des messages; historique masqué avec titres conservés; suivi de relances et rappel de la dernière demande; lancement d'applications installées; recherche de contacts et ouverture du composeur; lecteur de musique locale; reconnaissance Vosk et mot-clé Hey Jarvis après installation du modèle et autorisations. La recherche web ouvre le navigateur mais ne lit pas automatiquement les pages. Le moteur reste déterministe, pas un modèle génératif libre.";
+            return "Fonctions hors ligne : calcul numérique (priorités, parenthèses, puissances, factorielle, racines, trigonométrie, logarithmes et fonctions usuelles); fiches de savoirs embarquées; faits et notes enseignés conservés dans SQLite après suppression des messages; historique masqué avec titres conservés; suivi de relances et rappel de la dernière demande; lancement d'applications installées; recherche de contacts et ouverture du composeur; lecteur de musique locale; transcription Whisper Tiny multilingue forcée en français et mot-clé Hey Jarvis après téléchargement du modèle et autorisations. La recherche web ouvre le navigateur mais ne lit pas automatiquement les pages. Le moteur reste déterministe, pas un modèle génératif libre.";
         }
         return null;
     }
