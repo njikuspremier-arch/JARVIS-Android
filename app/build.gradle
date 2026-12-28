@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.jarvis.offline'
  compileSdk 35
- defaultConfig { applicationId 'com.jarvis.offline'; minSdk 23; targetSdk 28; versionCode 5; versionName '2.3' }
+ defaultConfig { applicationId 'com.jarvis.offline'; minSdk 23; targetSdk 28; versionCode 6; versionName '2.4' }
 }
 dependencies {
  implementation 'com.alphacephei:vosk-android:0.3.32'
