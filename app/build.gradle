@@ -2,10 +2,9 @@ plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 android {
  namespace 'com.jarvis.offline'
  compileSdk 35
- defaultConfig { applicationId 'com.jarvis.offline'; minSdk 23; targetSdk 28; versionCode 7; versionName '3.0' }
+ defaultConfig { applicationId 'com.jarvis.offline'; minSdk 23; targetSdk 28; versionCode 8; versionName '3.1' }
 }
 dependencies {
- implementation 'com.alphacephei:vosk-android:0.3.32'
  implementation 'net.java.dev.jna:jna:5.13.0'
  implementation 'dev.ffmpegkit-maintained:whisper-android:1.0.0'
  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
