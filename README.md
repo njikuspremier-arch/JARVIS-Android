@@ -1,4 +1,4 @@
-# JARVIS Android — version 3.3 (code 10)
+# JARVIS Android — version 3.4 (code 11)
 
 Assistant Android en français, prototype évolutif inspiré de JARVIS.
 
@@ -9,7 +9,7 @@ Assistant Android en français, prototype évolutif inspiré de JARVIS.
 - **Hey Jarvis :** service d'écoute de premier plan basé sur Whisper. Il transcrit des fenêtres audio de 5 secondes et recherche la phrase de réveil; cette approche peut couper des phrases et manquer le mot-clé. Android peut interrompre le micro/service selon les permissions et les optimisations batterie.
 - **Dialogue :** règles françaises, base de fiches hors ligne, mémoire locale SQLite et routage vers une IA cloud si une clé et Internet sont configurés. Ce n'est pas un grand modèle IA embarqué.
 - **Recherche web :** les requêtes explicites sont traitées dans l'application via Gemini avec Google Search grounding activé pour obtenir des informations web; cela exige une clé API valide, une connexion et la disponibilité de la fonction de grounding. La réponse reste dans le chat Jarvis.
-- **Calculs :** moteur d'expressions numériques en double précision. Il accepte puissances, priorités, parenthèses, fonctions et factorielle limitée; il ne garantit pas l'exactitude des très grands entiers ni le calcul symbolique.
+- **Calculs :** calcul exact BigInteger pour expressions entières, parenthèses et puissances (exposants jusqu’à 10 000) ; double précision pour fonctions et fractions.
 - **Apprentissage :** stocke les faits et réponses saisis dans SQLite; cela n'entraîne pas les paramètres d'un LLM. Les faits sont séparés des messages d'historique.
 - **Contacts et appels :** recherche des contacts et ouvre le composeur Android; certaines actions nécessitent encore une confirmation ou un écran Android. L'appel silencieux automatique n'est pas promis.
 - **Applications :** lancement par noms/intentions pour les apps détectables par Android; pas de contrôle universel de toutes les applications.
@@ -18,7 +18,7 @@ Assistant Android en français, prototype évolutif inspiré de JARVIS.
 
 ## Version et build
 
-- Version : **3.3**
+- Version : **3.4**
 - VersionCode : **10**
 - Android minimum : API 24
 - Cible : API 28, compilation SDK 35
