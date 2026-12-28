@@ -5,6 +5,35 @@ import java.util.Locale;
 public final class MathExpression {
     private MathExpression() {}
 
+    /** Exact integer arithmetic for arbitrarily large integers and non-negative powers. */
+    public static java.math.BigInteger evalInteger(String input) {
+        String s = input.toLowerCase(Locale.ROOT).trim()
+                .replaceFirst("^(calcule|calcul|résous|resous|combien font|résultat|resultat)\\s*", "")
+                .replace("×", "*").replace("÷", "/")
+                .replaceAll("multiplié par|multiplie par|fois", "*")
+                .replaceAll("divisé par|divise par", "/")
+                .replaceAll("\\bplus\\b", "+").replaceAll("\\bmoins\\b", "-")
+                .replaceAll("\\s+", "").replace(",", ".");
+        if (!s.matches("[0-9+*^()\\-]+")) return null;
+        try {
+            IntegerParser p = new IntegerParser(s);
+            java.math.BigInteger value = p.expr();
+            if (p.pos != s.length()) return null;
+            return value;
+        } catch (RuntimeException ex) { return null; }
+    }
+
+    private static final class IntegerParser {
+        final String s; int pos;
+        IntegerParser(String s) { this.s=s; }
+        boolean eat(char c){if(pos<s.length()&&s.charAt(pos)==c){pos++;return true;}return false;}
+        java.math.BigInteger expr(){java.math.BigInteger v=term();while(true){if(eat('+'))v=v.add(term());else if(eat('-'))v=v.subtract(term());else return v;}}
+        java.math.BigInteger term(){java.math.BigInteger v=unary();while(eat('*'))v=v.multiply(unary());return v;}
+        java.math.BigInteger unary(){if(eat('+'))return unary();if(eat('-'))return unary().negate();return power();}
+        java.math.BigInteger power(){java.math.BigInteger v=primary();if(eat('^')){java.math.BigInteger e=unary();if(e.signum()<0||e.bitLength()>31||e.intValue()>10000)throw new ArithmeticException("Exposant trop élevé");v=v.pow(e.intValue());}return v;}
+        java.math.BigInteger primary(){if(eat('(')){java.math.BigInteger v=expr();if(!eat(')'))throw new IllegalArgumentException("Parenthèse");return v;}int start=pos;while(pos<s.length()&&Character.isDigit(s.charAt(pos)))pos++;if(start==pos)throw new IllegalArgumentException("Nombre");return new java.math.BigInteger(s.substring(start,pos));}
+    }
+
     public static double eval(String input) {
         String s = input.toLowerCase(Locale.ROOT).trim()
                 .replaceFirst("^(calcule|calcul|résous|resous|combien font|résultat|resultat)\\s*", "")
