@@ -16,7 +16,6 @@ import java.text.SimpleDateFormat;
 import java.io.*;
 import java.net.*;
 import java.util.zip.*;
-import org.vosk.*;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
@@ -127,7 +126,7 @@ public class MainActivity extends Activity {
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
         Button wake=hudButton("◉  Hey Jarvis");wake.setOnClickListener(v->startWake());actions.addView(wake,new LinearLayout.LayoutParams(-2,dp(38)));
         Button neural=hudButton("◉  Voix IA masculine");neural.setOnClickListener(v->openNeuralVoiceSetup());LinearLayout.LayoutParams nep=new LinearLayout.LayoutParams(-2,dp(38));nep.setMargins(dp(7),0,0,0);actions.addView(neural,nep);
-        Button model=hudButton("↓  Voix hors ligne");model.setOnClickListener(v->downloadModel());
+        Button model=hudButton("↓  Modèle vocal français");model.setOnClickListener(v->downloadModel());
         LinearLayout.LayoutParams modp=new LinearLayout.LayoutParams(-2,dp(38));modp.setMargins(dp(7),0,0,0);actions.addView(model,modp);
         Button cloud=hudButton("☁  IA connectée");cloud.setOnClickListener(v->configureCloudAI());LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(-2,dp(38));clp.setMargins(dp(7),0,0,0);actions.addView(cloud,clp);
         actionsScroll.addView(actions);LinearLayout.LayoutParams asp=new LinearLayout.LayoutParams(-1,dp(42));asp.setMargins(0,dp(5),0,0);composer.addView(actionsScroll,asp);
@@ -159,7 +158,7 @@ public class MainActivity extends Activity {
     }
     void reply(String s){bubble("JARVIS : "+s,false);if(store!=null&&conversationId>0)store.addMessage(conversationId,"assistant",s);say(s);remember(s);}
     void say(String s){if(ttsReady)tts.speak(s,TextToSpeech.QUEUE_ADD,null,"jarvis");}
-    void greet(){reply("JARVIS version 3.1 en ligne. Je peux consulter ma base de connaissances hors ligne, apprendre des faits durables, effectuer des calculs numériques, mémoriser des notes et ouvrir certaines applications. La reconnaissance Vosk et l’écoute Hey Jarvis demandent l’installation du modèle français et l’autorisation du micro. Mon savoir reste limité : je préfère signaler ce que je ne sais pas.");}
+    void greet(){reply("JARVIS version 3.1 en ligne. Je peux consulter ma base de connaissances hors ligne, apprendre des faits durables, effectuer des calculs numériques, mémoriser des notes et ouvrir certaines applications. La transcription Whisper française et l’écoute Hey Jarvis utilisent le même modèle téléchargé et l’autorisation du micro. Mon savoir reste limité : je préfère signaler ce que je ne sais pas.");}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent!=null&&intent.hasExtra("command"))handle(intent.getStringExtra("command"));else if(intent!=null&&intent.getBooleanExtra("wake",false))reply("Je vous écoute. Dites votre commande.");}
 
     void toggleHistory(){historyVisible=!historyVisible;historyPanel.setVisibility(historyVisible?View.VISIBLE:View.GONE);if(historyVisible)renderHistory();}
@@ -205,7 +204,7 @@ public class MainActivity extends Activity {
         }catch(Exception e){tmp.delete();String msg=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();runOnUiThread(()->{progress.dismiss();reply("Téléchargement ou initialisation de Whisper impossible : "+msg+". Réessaie avec Internet stable.");});}finally{if(conn!=null)conn.disconnect();}},"Jarvis-Whisper-Model-Download").start();
     }
     void deleteTree(File f){if(f==null||!f.exists())return;if(f.isDirectory()){File[] a=f.listFiles();if(a!=null)for(File x:a)deleteTree(x);}f.delete();}
-void startWake(){try{if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;}File model=new File(getFilesDir(),"whisper-tiny.bin");if(!whisperModelInstalled()){reply("Le modèle vocal français n’est pas installé. Appuie une seule fois sur « Voix hors ligne » pour le télécharger, puis réessaie.");return;}Intent i=new Intent(this,WakeService.class);i.putExtra("model",model.getAbsolutePath());if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);reply("J’active l’écoute Hey Jarvis avec Whisper en arrière-plan. Android affichera une notification persistante avec le bouton Arrêter.");}catch(SecurityException e){reply("Android a bloqué le microphone en arrière-plan. Vérifie l’autorisation Micro et l’accès au microphone dans les paramètres rapides.");}catch(Exception e){reply("Échec du démarrage vocal ("+e.getClass().getSimpleName()+"). Jarvis reste ouvert : vérifie le modèle et l’autorisation Micro.");}}
+void startWake(){try{if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;}File model=new File(getFilesDir(),"whisper-tiny.bin");if(!whisperModelInstalled()){reply("Le modèle vocal français n’est pas installé. Appuie une seule fois sur « Modèle vocal français » pour le télécharger, puis réessaie.");return;}Intent i=new Intent(this,WakeService.class);i.putExtra("model",model.getAbsolutePath());if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);reply("J’active l’écoute Hey Jarvis avec Whisper en arrière-plan. Android affichera une notification persistante avec le bouton Arrêter.");}catch(SecurityException e){reply("Android a bloqué le microphone en arrière-plan. Vérifie l’autorisation Micro et l’accès au microphone dans les paramètres rapides.");}catch(Exception e){reply("Échec du démarrage vocal ("+e.getClass().getSimpleName()+"). Jarvis reste ouvert : vérifie le modèle et l’autorisation Micro.");}}
     void remember(String answer){getSharedPreferences("jarvis_memory",0).edit().putString("last_answer",answer).putLong("last_time",System.currentTimeMillis()).apply();}
     // Nettoie les phrases, corrige quelques erreurs fréquentes et ramène les synonymes vers des intentions connues.
     String normalize(String raw){
@@ -267,7 +266,7 @@ void startWake(){try{if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.
         if(hasAny(s,"internet","web"))return "Internet est un réseau mondial de réseaux utilisant notamment TCP/IP. Le Web est un service qui fonctionne dessus et utilise des ressources reliées par des URL, souvent accessibles via HTTP/HTTPS.";
         if(hasAny(s,"sécurité informatique","mot de passe"))return "Pour protéger un compte, utilise un mot de passe unique et long, active l'authentification à deux facteurs, garde les logiciels à jour et évite de partager les codes de connexion.";
         if(hasAny(s,"synonyme","vocabulaire","sémantique","semantique","comprends-tu","comprendre une phrase"))return "Je reconnais quelques synonymes, formulations proches et fautes fréquentes grâce à des règles de normalisation. Je ne comprends pas encore librement toutes les phrases : si un mot est inconnu ou si la demande est trop ambiguë, je peux demander une reformulation.";
-        if(s.contains("capacites")||s.contains("que sais tu")||s.contains("qu'est ce que tu sais")||s.contains("que peux tu faire"))return "Je peux faire des calculs numériques avec fonctions, expliquer quelques notions scientifiques embarquées, mémoriser une note localement, donner date/heure, lancer certaines applications, écouter ponctuellement ou en service Vosk si installé. Mon savoir embarqué reste limité et extensible.";
+        if(s.contains("capacites")||s.contains("que sais tu")||s.contains("qu'est ce que tu sais")||s.contains("que peux tu faire"))return "Je peux faire des calculs numériques avec fonctions, expliquer quelques notions scientifiques embarquées, mémoriser une note localement, donner date/heure, lancer certaines applications, transcrire en français avec Whisper hors ligne et activer Hey Jarvis avec Whisper. Mon savoir embarqué reste limité et extensible.";
         return null;
     }
     boolean learnFrom(String raw,String normalized){
@@ -408,7 +407,7 @@ void startWake(){try{if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.
         if(s.contains("souviens")||s.contains("memoire")||s.contains("derniere reponse")){String m=getSharedPreferences("jarvis_memory",0).getString("last_answer","Je n'ai pas encore de souvenir enregistré.");reply("Mon dernier souvenir de réponse : "+m);return;}
         if(s.startsWith("note ")||s.startsWith("memorise ")){String m=raw.substring(raw.indexOf(' ')+1);getSharedPreferences("jarvis_memory",0).edit().putString("note",m).apply();reply("Note enregistrée. Dis « rappelle ma note » pour la retrouver.");return;}
         if(s.contains("rappelle ma note")){reply(getSharedPreferences("jarvis_memory",0).getString("note","Aucune note enregistrée."));return;}
-        if(s.contains("aide")||s.contains("capacites")){reply("Je peux discuter avec mon savoir embarqué, comprendre certaines formulations proches et fautes fréquentes, suivre un sujet sur quelques échanges, rappeler la dernière question ou reformuler ma réponse, calculer, apprendre des faits durables, mémoriser une note, donner date/heure, lancer les apps installées, rechercher un contact, ouvrir le composeur, lancer la musique locale, ouvrir une recherche Internet, utiliser le micro et Hey Jarvis avec Vosk. Mon dialogue et mon raisonnement restent limités : je ne suis pas encore un modèle génératif.");return;}
+        if(s.contains("aide")||s.contains("capacites")){reply("Je peux discuter avec mon savoir embarqué, comprendre certaines formulations proches et fautes fréquentes, suivre un sujet sur quelques échanges, rappeler la dernière question ou reformuler ma réponse, calculer, apprendre des faits durables, mémoriser une note, donner date/heure, lancer les apps installées, rechercher un contact, ouvrir le composeur, lancer la musique locale, ouvrir une recherche Internet, utiliser la transcription Whisper hors ligne et Hey Jarvis avec Whisper. Mon dialogue et mon raisonnement restent limités : je ne suis pas encore un modèle génératif.");return;}
 
         if(s.contains("batterie")||s.contains("niveau de charge")){reportBattery();return;}
         if(s.contains("augmente le volume")||s.contains("monte le volume")||s.contains("volume plus fort")){adjustVolume(true);return;}
