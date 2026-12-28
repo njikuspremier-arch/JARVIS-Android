@@ -159,7 +159,7 @@ public class MainActivity extends Activity {
     }
     void reply(String s){bubble("JARVIS : "+s,false);if(store!=null&&conversationId>0)store.addMessage(conversationId,"assistant",s);say(s);remember(s);}
     void say(String s){if(ttsReady)tts.speak(s,TextToSpeech.QUEUE_ADD,null,"jarvis");}
-    void greet(){reply("JARVIS version 2.2 en ligne. Je peux consulter ma base de connaissances hors ligne, apprendre des faits durables, effectuer des calculs numériques, mémoriser des notes et ouvrir certaines applications. La reconnaissance Vosk et l’écoute Hey Jarvis demandent l’installation du modèle français et l’autorisation du micro. Mon savoir reste limité : je préfère signaler ce que je ne sais pas.");}
+    void greet(){reply("JARVIS version 2.3 en ligne. Je peux consulter ma base de connaissances hors ligne, apprendre des faits durables, effectuer des calculs numériques, mémoriser des notes et ouvrir certaines applications. La reconnaissance Vosk et l’écoute Hey Jarvis demandent l’installation du modèle français et l’autorisation du micro. Mon savoir reste limité : je préfère signaler ce que je ne sais pas.");}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent!=null&&intent.hasExtra("command"))handle(intent.getStringExtra("command"));else if(intent!=null&&intent.getBooleanExtra("wake",false))reply("Je vous écoute. Dites votre commande.");}
 
     void toggleHistory(){historyVisible=!historyVisible;historyPanel.setVisibility(historyVisible?View.VISIBLE:View.GONE);if(historyVisible)renderHistory();}
@@ -167,10 +167,15 @@ public class MainActivity extends Activity {
     void openConversation(long id){conversationId=id;firstUserMessage=false;chat.removeAllViews();for(String[] m:store.messages(id))bubble(("user".equals(m[0])?"Vous : ":"JARVIS : ")+m[1],"user".equals(m[0]));historyVisible=false;historyPanel.setVisibility(View.GONE);}
     void newConversation(){conversationId=store.newConversation("Nouvelle conversation");firstUserMessage=true;chat.removeAllViews();reply("Nouvelle conversation. Que puis-je faire ?");if(historyVisible)renderHistory();}
     void listenOnce(){
-        if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;}
-        File model=new File(getFilesDir(),"vosk-model");
-        if(!new File(model,"am/final.mdl").exists()){reply("Pour la voix hors ligne, installe d'abord le modèle français avec le bouton Voix hors ligne.");return;}
-        startWake();reply("Micro activé. Dis « Hey Jarvis », puis ta commande. L'écoute utilise Vosk hors ligne.");
+        try{
+            Intent speech=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            speech.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            speech.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,"fr-FR");
+            speech.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"fr-FR");
+            speech.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,"Parle à JARVIS");
+            if(speech.resolveActivity(getPackageManager())!=null)startActivityForResult(speech,10);
+            else reply("Aucun service de reconnaissance vocale ponctuelle n’est installé. Pour Hey Jarvis en continu, utilise le modèle Vosk.");
+        }catch(Exception e){reply("La reconnaissance vocale ponctuelle n’a pas pu démarrer : "+e.getClass().getSimpleName());}
     }
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
@@ -412,6 +417,21 @@ public class MainActivity extends Activity {
             if(um.find()){summarizeWebPage(um.group());return;}
         }
         String s=normalize(raw);
+        if(pendingChoices!=null){
+            String choice=s.trim();int index=-1;
+            try{index=Integer.parseInt(choice.replaceAll("[^0-9]",""))-1;}catch(Exception ignored){}
+            if(index>=0&&index<pendingChoices.size()){
+                String[] selected=pendingChoices.get(index);pendingChoices=null;
+                if(pendingChoiceDial)placeCall(selected[0],selected[1]);else reply(selected[0]+" : "+selected[1]);return;
+            }
+            for(String[] candidate:pendingChoices){
+                String candidateName=normalize(candidate[0]);
+                if(candidateName.equals(s)||candidateName.contains(s)){
+                    pendingChoices=null;
+                    if(pendingChoiceDial)placeCall(candidate[0],candidate[1]);else reply(candidate[0]+" : "+candidate[1]);return;
+                }
+            }
+        }
         android.content.SharedPreferences prefs=getSharedPreferences("jarvis_memory",0);
         boolean follow=s.matches("^(et )?(pourquoi|comment|explique davantage|explique|developpe|detaille|donne un exemple|et ensuite|et ca|et cela|et lui|et elle|plus precisement|continue|resume|qu est ce que cela signifie|quelle est la difference|peux tu preciser|dis en plus|plus simplement|simple|repete|répète|pourquoi ca|comment ca).*$");
         if(follow){String topic=prefs.getString("last_topic","");if(!topic.isEmpty())s=normalize(topic)+" "+s;}
