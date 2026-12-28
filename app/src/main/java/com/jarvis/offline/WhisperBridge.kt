@@ -18,6 +18,7 @@ object WhisperBridge {
         }
     }
 
+    @Synchronized
     fun transcribe(audioPath: String): String {
         val current = model ?: throw IllegalStateException("Whisper n'est pas initialisé")
         return runBlocking(Dispatchers.IO) {
