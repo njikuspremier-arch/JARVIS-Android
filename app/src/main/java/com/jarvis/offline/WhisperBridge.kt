@@ -1,9 +1,9 @@
 package com.jarvis.offline
 
 import android.content.Context
-import dev.ffmpegkit.whisper.Whisper
-import dev.ffmpegkit.whisper.WhisperConfig
-import dev.ffmpegkit.whisper.WhisperModel
+import com.whispercpp.whisper.Whisper
+import com.whispercpp.whisper.WhisperConfig
+import com.whispercpp.whisper.WhisperModel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Dispatchers
 
