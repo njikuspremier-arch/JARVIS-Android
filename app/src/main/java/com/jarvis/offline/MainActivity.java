@@ -232,7 +232,7 @@ void startWake(){try{if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.
         return s;
     }
     boolean hasAny(String s,String... words){for(String w:words)if(s.contains(w))return true;return false;}
-    String knowledge(String q){String s=normalize(q);
+    String knowledge(String q){String original=q==null?"":q.toLowerCase(Locale.ROOT);String s=normalize(q)+" "+original;
         if(s.contains("gravité")||s.contains("gravitation"))return "La gravitation est l'interaction entre les masses. Newton donne F = G m1 m2 / r². En relativité générale, elle est décrite comme la courbure de l'espace-temps.";
         if(s.contains("photosynth"))return "La photosynthèse convertit l'énergie lumineuse en énergie chimique : 6 CO₂ + 6 H₂O + lumière → C₆H₁₂O₆ + 6 O₂. Elle se déroule surtout dans les chloroplastes.";
         if(s.contains("atome")||s.contains("électron"))return "Un atome possède un noyau (protons et généralement neutrons) entouré d'électrons. Le nombre de protons détermine l'élément chimique; les électrons gouvernent une grande partie de la chimie.";
