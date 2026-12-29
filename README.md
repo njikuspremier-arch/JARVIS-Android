@@ -18,9 +18,9 @@ Assistant Android en français, prototype évolutif inspiré de JARVIS.
 
 ## Version et build
 
-- Version : **3.4**
-- VersionCode : **11**
-- Android minimum : API 24
+- Version : **3.5**
+- VersionCode : **12**
+- Android minimum : API 26
 - Cible : API 28, compilation SDK 35
 - Java/Kotlin : 17
 - APK de workflow : build debug, pas une release signée Play Store.
