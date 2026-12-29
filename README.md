@@ -1,8 +1,8 @@
-# JARVIS Android — version 3.5 (code 12)
+# JARVIS Android — version 3.6 (code 13)
 
 Assistant Android en français, prototype évolutif inspiré de JARVIS.
 
-## État actuel vérifié dans le code
+## Correctif 3.6\n\nLa recherche dans les fiches hors ligne et les réponses scientifiques vérifie maintenant les termes avec accents et sans accents. Cela corrige un décalage entre la normalisation française (qui retirait les accents) et plusieurs mots-clés de la base de connaissances.\n\n## État actuel vérifié dans le code
 
 - **Reconnaissance vocale : Whisper Tiny multilingue configuré en français**, via la bibliothèque Android Whisper. Le modèle est téléchargé séparément depuis le bouton de l'application.
 - **Moonshine Tiny FR : NON intégré à cette version.** Le modèle français existe en 27 M paramètres, mais le dépôt ONNX communautaire contient des fichiers encoder/decoder ONNX et tokenizer. Le runtime mobile Moonshine officiel accepte ses propres fichiers ORT; une conversion, un pipeline de décodage compatible et des tests Android sont nécessaires avant de le substituer. Il ne faut pas annoncer Moonshine comme fonctionnel avant cela.
@@ -18,8 +18,8 @@ Assistant Android en français, prototype évolutif inspiré de JARVIS.
 
 ## Version et build
 
-- Version : **3.5**
-- VersionCode : **12**
+- Version : **3.6**
+- VersionCode : **13**
 - Android minimum : API 26
 - Cible : API 28, compilation SDK 35
 - Java/Kotlin : 17
