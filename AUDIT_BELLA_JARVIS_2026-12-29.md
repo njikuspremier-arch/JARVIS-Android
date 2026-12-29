@@ -1,7 +1,7 @@
 # Audit comparatif des capacités — Bella et JARVIS
 
 Date de référence : 29 décembre 2026  
-Dépôt audité : `njikuspremier-arch/JARVIS-Android`, branche `main`, version déclarée 3.5 / code 12.
+Dépôt audité : `njikuspremier-arch/JARVIS-Android`, branche `main`, version déclarée 3.6 / code 13.
 
 ## Limite de la comparaison Bella
 
@@ -69,4 +69,4 @@ Pistes capables de le rendre réellement plus performant :
 
 ## Statut de correction
 
-Cet audit met en évidence des limites et corrige la version/minSdk incohérents dans le README. Il ne prétend pas que les pistes 1 à 9 sont déjà implémentées. Le dépôt ne contient pas encore de résultat de test sur l'appareil utilisateur pour valider la stabilité et la qualité vocale.
+Cet audit met en évidence les limites, corrige la version/minSdk incohérents dans le README et a corrigé un bug de correspondance des mots-clés hors ligne : le texte était normalisé sans accents, alors que plusieurs tests de connaissances recherchaient encore des termes accentués. La fonction de recherche vérifie maintenant le texte normalisé et la formulation originale. Il ne prétend pas que les pistes 1 à 9 sont déjà implémentées. Le dépôt ne contient pas encore de résultat de test sur l'appareil utilisateur pour valider la stabilité et la qualité vocale.
