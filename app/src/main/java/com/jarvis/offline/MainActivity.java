@@ -47,15 +47,11 @@ public class MainActivity extends Activity {
     }
     void openNeuralVoiceSetup(){
         new AlertDialog.Builder(this)
-            .setTitle("Voix neuronale française")
-            .setMessage("Pour une voix masculine plus naturelle et différente de la voix Android habituelle, JARVIS peut utiliser un moteur TTS neuronal installé sur le téléphone. Installe SherpaTTS, télécharge une voix française masculine (Miro ou Tom), puis choisis SherpaTTS dans les paramètres de synthèse vocale Android. Après cela, JARVIS utilisera ce moteur via son API vocale. La voix fonctionnera hors ligne après le téléchargement du modèle. Cette voix sera une voix d’assistant similaire dans le style, pas une copie exacte de la voix du film.")
-            .setPositiveButton("Paramètres de synthèse vocale",(d,w)->{
+            .setTitle("Voix masculine de JARVIS")
+            .setMessage("JARVIS utilise actuellement le moteur de synthèse vocale installé sur Android. Il ne contient pas encore de pack vocal neuronal masculin à télécharger directement. Pour éviter de te perdre dans un navigateur, ce bouton ouvre uniquement les paramètres vocaux du téléphone. Tu peux y choisir une voix française déjà installée ou télécharger une voix proposée par le moteur TTS. Le choix d'une voix masculine dépend des voix disponibles sur ton appareil.")
+            .setPositiveButton("Ouvrir les paramètres TTS",(d,w)->{
                 try{startActivity(new Intent("android.settings.TTS_SETTINGS"));}
-                catch(Exception e){reply("Les paramètres TTS ne sont pas disponibles sur ce téléphone.");}
-            })
-            .setNeutralButton("Installer le moteur",(d,w)->{
-                try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://f-droid.org/packages/org.woheller69.ttsengine/")));}
-                catch(Exception e){reply("Impossible d'ouvrir la page du moteur vocal.");}
+                catch(Exception e){reply("Les paramètres de synthèse vocale ne sont pas disponibles sur ce téléphone.");}
             })
             .setNegativeButton("Fermer",null).show();
     }
@@ -128,7 +124,7 @@ public class MainActivity extends Activity {
         HorizontalScrollView actionsScroll=new HorizontalScrollView(this);actionsScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
         Button wake=hudButton("◉  Hey Jarvis");wake.setOnClickListener(v->startWake());actions.addView(wake,new LinearLayout.LayoutParams(-2,dp(38)));
-        Button neural=hudButton("◉  Voix IA masculine");neural.setOnClickListener(v->openNeuralVoiceSetup());LinearLayout.LayoutParams nep=new LinearLayout.LayoutParams(-2,dp(38));nep.setMargins(dp(7),0,0,0);actions.addView(neural,nep);
+        Button neural=hudButton("◉  Voix masculine / TTS");neural.setOnClickListener(v->openNeuralVoiceSetup());LinearLayout.LayoutParams nep=new LinearLayout.LayoutParams(-2,dp(38));nep.setMargins(dp(7),0,0,0);actions.addView(neural,nep);
         Button model=hudButton("↓  Modèle vocal français");model.setOnClickListener(v->downloadModel());
         LinearLayout.LayoutParams modp=new LinearLayout.LayoutParams(-2,dp(38));modp.setMargins(dp(7),0,0,0);actions.addView(model,modp);
         Button cloud=hudButton("☁  IA connectée");cloud.setOnClickListener(v->configureCloudAI());LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(-2,dp(38));clp.setMargins(dp(7),0,0,0);actions.addView(cloud,clp);
