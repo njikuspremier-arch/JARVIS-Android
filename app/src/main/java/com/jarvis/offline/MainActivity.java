@@ -53,11 +53,7 @@ public class MainActivity extends Activity {
                 try{
                     Intent install=new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA);
                     if(install.resolveActivity(getPackageManager())!=null)startActivity(install);
-                    else{
-                        Intent settings=new Intent(TextToSpeech.Engine.ACTION_TTS_SETTINGS);
-                        if(settings.resolveActivity(getPackageManager())!=null)startActivity(settings);
-                        else Toast.makeText(this,"Aucun écran d’installation TTS n’est fourni par le moteur vocal Android installé.",Toast.LENGTH_LONG).show();
-                    }
+                    else Toast.makeText(this,"Aucun écran d’installation TTS n’est fourni par le moteur vocal Android installé.",Toast.LENGTH_LONG).show();
                 }catch(Exception e){Toast.makeText(this,"Android ne fournit pas d’installateur TTS accessible sur cet appareil.",Toast.LENGTH_LONG).show();}
             })
             .setNegativeButton("Fermer",null).show();
