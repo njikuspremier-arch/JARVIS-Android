@@ -1,4 +1,4 @@
-# JARVIS Android — version 3.6 (code 13)
+# JARVIS Android — version 4.1 (code 18)
 
 Assistant Android en français, prototype évolutif inspiré de JARVIS.
 
@@ -33,3 +33,10 @@ La compilation ne valide pas les tests réels du microphone, du service en arri�
 
 Le projet combine des règles locales, des fiches hors ligne, des actions Android, SQLite et un accès IA cloud configuré par l'utilisateur. Il n'embarque pas de modèle conversationnel généraliste local. Sur un téléphone avec 2 Go de RAM physique, un LLM local plus gros peut provoquer des ralentissements ou des arrêts mémoire.
 
+
+## Audit de stabilité — 30 décembre 2026
+
+- Deux workflows GitHub déclenchaient chacun une compilation debug sur chaque push; le workflow redondant `build-apk.yml` a été retiré pour éviter les builds doubles/confus. `android-build.yml` reste le workflow unique.
+- La version déclarée est maintenant 4.1 / code 18.
+- Limites non corrigées par ce changement : aucun test instrumenté sur l'Infinix cible; Hey Jarvis permanent reste désactivé; le mode Gemini direct utilise encore une clé API; l'intégration Moonshine est déclarée en dépendance mais son pipeline français n'est pas activé dans l'app; la voix masculine dédiée n'est pas embarquée.
+- Compilation réussie ne vaut pas test fonctionnel réel. Vérifier sur appareil : lancement, permissions micro, dictée Android, transcription Whisper, lancement d'apps, contacts/appel, rappels, rotations, téléchargement et usage mémoire.
