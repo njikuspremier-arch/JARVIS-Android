@@ -48,10 +48,17 @@ public class MainActivity extends Activity {
     void openNeuralVoiceSetup(){
         new AlertDialog.Builder(this)
             .setTitle("Voix masculine de JARVIS")
-            .setMessage("JARVIS utilise actuellement le moteur de synthèse vocale installé sur Android. Il ne contient pas encore de pack vocal neuronal masculin à télécharger directement. Pour éviter de te perdre dans un navigateur, ce bouton ouvre uniquement les paramètres vocaux du téléphone. Tu peux y choisir une voix française déjà installée ou télécharger une voix proposée par le moteur TTS. Le choix d'une voix masculine dépend des voix disponibles sur ton appareil.")
-            .setPositiveButton("Ouvrir les paramètres TTS",(d,w)->{
-                try{startActivity(new Intent("android.settings.TTS_SETTINGS"));}
-                catch(Exception e){reply("Les paramètres de synthèse vocale ne sont pas disponibles sur ce téléphone.");}
+            .setMessage("JARVIS n’a pas encore son propre pack vocal masculin. Il utilise le moteur TTS Android. Sur ton téléphone, le raccourci vers les paramètres TTS n’est pas disponible. Essaie d’ouvrir l’écran officiel d’installation des données vocales Android : il peut proposer des voix françaises à télécharger. Cela ne garantit pas une voix masculine ni une voix façon film JARVIS.")
+            .setPositiveButton("Installer les données vocales",(d,w)->{
+                try{
+                    Intent install=new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA);
+                    if(install.resolveActivity(getPackageManager())!=null)startActivity(install);
+                    else{
+                        Intent settings=new Intent(TextToSpeech.Engine.ACTION_TTS_SETTINGS);
+                        if(settings.resolveActivity(getPackageManager())!=null)startActivity(settings);
+                        else Toast.makeText(this,"Aucun écran d’installation TTS n’est fourni par le moteur vocal Android installé.",Toast.LENGTH_LONG).show();
+                    }
+                }catch(Exception e){Toast.makeText(this,"Android ne fournit pas d’installateur TTS accessible sur cet appareil.",Toast.LENGTH_LONG).show();}
             })
             .setNegativeButton("Fermer",null).show();
     }
@@ -353,7 +360,7 @@ void startWake(){try{if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.
     String webQuery(String s){return s.replaceFirst("^(cherche sur internet|recherche internet|recherche sur le web|google|cherche en ligne|actualite)\\s*","").trim();}
     void configureCloudAI(){
         EditText key=new EditText(this);key.setSingleLine(true);key.setHint("Clé API Gemini (Google AI Studio)");key.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);key.setText(getSharedPreferences("jarvis_cloud",0).getString("api_key",""));
-        new AlertDialog.Builder(this).setTitle("Cerveau IA connecté").setMessage("Jarvis utilise Gemini via l’API Google : ce n’est pas un compte IA déjà inclus dans l’application, donc une clé API est nécessaire pour envoyer ta question au modèle distant et recevoir sa réponse dans le chat Jarvis. La clé est stockée dans les préférences locales de l’app. Internet est requis et l’usage peut être soumis aux quotas ou conditions du fournisseur. Sans clé ou sans réseau, Jarvis reste en mode hors ligne.").setView(key).setPositiveButton("Enregistrer",(d,w)->{String k=key.getText().toString().trim();getSharedPreferences("jarvis_cloud",0).edit().putString("api_key",k).apply();reply(k.isEmpty()?"Clé effacée. Je reste en mode hors ligne.":"Clé enregistrée. Mon cerveau cloud sera utilisé pour les questions générales lorsque le réseau sera disponible.");}).setNeutralButton("Tester",(d,w)->{String k=key.getText().toString().trim();if(k.isEmpty())reply("Il faut une clé API pour tester le cerveau cloud.");else askCloud("Réponds simplement : connexion testée.",k);}).setNegativeButton("Annuler",null).show();
+        new AlertDialog.Builder(this).setTitle("Cerveau IA connecté").setMessage("Jarvis utilise Gemini via l’API Google : ce n’est pas un compte IA déjà inclus dans l’application, donc une clé API est nécessaire pour envoyer ta question au modèle distant et recevoir sa réponse dans le chat Jarvis. La clé est stockée dans les préférences locales de l’app. Internet est requis et l’usage peut être soumis aux quotas ou conditions du fournisseur. Sans clé ou sans réseau, Jarvis reste en mode hors ligne.").setView(key).setPositiveButton("Enregistrer",(d,w)->{String k=key.getText().toString().trim();getSharedPreferences("jarvis_cloud",0).edit().putString("api_key",k).apply();Toast.makeText(this,k.isEmpty()?"Clé effacée — mode hors ligne":"Clé API enregistrée",Toast.LENGTH_LONG).show();reply(k.isEmpty()?"Clé effacée. Je reste en mode hors ligne.":"Clé enregistrée. Mon cerveau cloud sera utilisé pour les questions générales lorsque le réseau sera disponible.");}).setNeutralButton("Tester",(d,w)->{String k=key.getText().toString().trim();if(k.isEmpty())Toast.makeText(this,"Saisis d’abord une clé API Gemini.",Toast.LENGTH_LONG).show();else{Toast.makeText(this,"Test Gemini lancé — la réponse apparaîtra dans le chat Jarvis.",Toast.LENGTH_LONG).show();askCloud("Réponds simplement : connexion testée.",k);}}).setNegativeButton("Annuler",null).show();
     }
     boolean hasInternet(){try{android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);if(cm==null)return false;android.net.Network n=cm.getActiveNetwork();if(n==null)return false;android.net.NetworkCapabilities c=cm.getNetworkCapabilities(n);return c!=null&&c.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)&&c.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);}catch(Exception e){return false;}}
     void askCloud(String question,String key){
