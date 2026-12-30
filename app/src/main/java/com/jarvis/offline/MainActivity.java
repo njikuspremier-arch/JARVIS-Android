@@ -119,14 +119,14 @@ public class MainActivity extends Activity {
         Button send=hudButton("➤");send.setTextSize(17);send.setTextColor(Color.WHITE);
         send.setBackground(shape(Color.rgb(0,125,157),Color.rgb(70,220,245),12));
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(58),dp(50));sp.setMargins(dp(7),0,0,0);entry.addView(send,sp);
-        Button mic=hudButton("🎙");mic.setTextSize(18);mic.setOnClickListener(v->listenOnce());
+        Button mic=hudButton("🎙");mic.setTextSize(18);mic.setOnClickListener(v->startSystemVoiceInput());
         LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(52),dp(50));mp.setMargins(dp(6),0,0,0);entry.addView(mic,mp);
         send.setOnClickListener(v->{String s=input.getText().toString().trim();if(!s.isEmpty()){input.setText("");handle(s);}});
         composer.addView(entry);
 
         HorizontalScrollView actionsScroll=new HorizontalScrollView(this);actionsScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
-        Button wake=hudButton("◉  Hey Jarvis");wake.setOnClickListener(v->startWake());actions.addView(wake,new LinearLayout.LayoutParams(-2,dp(38)));
+        Button wake=hudButton("◉  Hey Jarvis (diagnostic)");wake.setOnClickListener(v->startWake());actions.addView(wake,new LinearLayout.LayoutParams(-2,dp(38)));
         Button neural=hudButton("◉  Voix masculine / TTS");neural.setOnClickListener(v->openNeuralVoiceSetup());LinearLayout.LayoutParams nep=new LinearLayout.LayoutParams(-2,dp(38));nep.setMargins(dp(7),0,0,0);actions.addView(neural,nep);
         Button model=hudButton("↓  Modèle vocal français");model.setOnClickListener(v->downloadModel());
         LinearLayout.LayoutParams modp=new LinearLayout.LayoutParams(-2,dp(38));modp.setMargins(dp(7),0,0,0);actions.addView(model,modp);
@@ -167,6 +167,21 @@ public class MainActivity extends Activity {
     void renderHistory(){historyPanel.removeAllViews();TextView h=new TextView(this);h.setText("HISTORIQUES — vider les messages conserve le titre");h.setTextColor(Color.rgb(40,220,255));h.setPadding(8,8,8,8);historyPanel.addView(h);for(String[] item:store.conversations()){LinearLayout line=new LinearLayout(this);TextView name=new TextView(this);name.setText("▸ "+item[1]);name.setTextColor(Color.WHITE);name.setTextSize(14);name.setPadding(8,10,8,10);line.addView(name,new LinearLayout.LayoutParams(0,-2,1));name.setOnClickListener(v->openConversation(Long.parseLong(item[0])));Button clear=new Button(this);clear.setText("Vider");clear.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("Effacer les messages en conservant le titre ?").setPositiveButton("Effacer",(d,w)->{long id=Long.parseLong(item[0]);store.clearConversation(id);if(conversationId==id){chat.removeAllViews();bubble("Contenu effacé. Titre conservé.",false);}renderHistory();}).setNegativeButton("Annuler",null).show());line.addView(clear);historyPanel.addView(line);}}
     void openConversation(long id){conversationId=id;firstUserMessage=false;chat.removeAllViews();for(String[] m:store.messages(id))bubble(("user".equals(m[0])?"Vous : ":"JARVIS : ")+m[1],"user".equals(m[0]));historyVisible=false;historyPanel.setVisibility(View.GONE);}
     void newConversation(){conversationId=store.newConversation("Nouvelle conversation");firstUserMessage=true;chat.removeAllViews();reply("Nouvelle conversation. Que puis-je faire ?");if(historyVisible)renderHistory();}
+    void startSystemVoiceInput(){
+        try{
+            if(!android.speech.SpeechRecognizer.isRecognitionAvailable(this)){
+                reply("La reconnaissance vocale Android n’est pas disponible. Installe ou active l’application de reconnaissance vocale Google dans Android.");
+                return;
+            }
+            Intent i=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,"fr-FR");
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"fr-FR");
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,"Parle à JARVIS en français");
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS,1);
+            startActivityForResult(i,10);
+        }catch(Exception e){reply("Impossible de lancer la dictée Android : "+e.getClass().getSimpleName()+". Jarvis reste ouvert.");}
+    }
     void listenOnce(){
         if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){pendingWakeStart=false;requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;}
         if(!whisperModelInstalled()){reply("Le moteur vocal Whisper français n'est pas installé. Appuie sur « Modèle vocal français » pour le télécharger directement dans Jarvis.");return;}
@@ -206,7 +221,7 @@ public class MainActivity extends Activity {
         }catch(Exception e){String msg=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();runOnUiThread(()->{progress.dismiss();reply("Téléchargement ou initialisation de Whisper interrompu : "+msg+". Le fichier partiel est conservé; réappuie sur Modèle vocal français pour reprendre si le serveur le permet.");});}finally{if(conn!=null)conn.disconnect();}},"Jarvis-Whisper-Model-Download").start();
     }
     void deleteTree(File f){if(f==null||!f.exists())return;if(f.isDirectory()){File[] a=f.listFiles();if(a!=null)for(File x:a)deleteTree(x);}f.delete();}
-void startWake(){try{if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){pendingWakeStart=true;requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;}File model=new File(getFilesDir(),"whisper-tiny.bin");if(!whisperModelInstalled()){reply("Le modèle vocal français n’est pas installé. Appuie une seule fois sur « Modèle vocal français » pour le télécharger, puis réessaie.");return;}Intent i=new Intent(this,WakeService.class);i.putExtra("model",model.getAbsolutePath());if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);reply("J’active l’écoute Hey Jarvis avec Whisper en arrière-plan. Android affichera une notification persistante avec le bouton Arrêter.");}catch(SecurityException e){reply("Android a bloqué le microphone en arrière-plan. Vérifie l’autorisation Micro et l’accès au microphone dans les paramètres rapides.");}catch(Exception e){reply("Échec du démarrage vocal ("+e.getClass().getSimpleName()+"). Jarvis reste ouvert : vérifie le modèle et l’autorisation Micro.");}}
+void startWake(){reply("Hey Jarvis en écoute permanente est temporairement désactivé pour éviter les arrêts forcés du téléphone. Le moteur Whisper en boucle peut provoquer un crash natif ou saturer la mémoire. Utilise le bouton 🎙 pour dicter à Jarvis sans fermer l’application. Le mode réveil sera réactivé après correction du service d’écoute et test mémoire.");}
     void remember(String answer){getSharedPreferences("jarvis_memory",0).edit().putString("last_answer",answer).putLong("last_time",System.currentTimeMillis()).apply();}
     // Nettoie les phrases, corrige quelques erreurs fréquentes et ramène les synonymes vers des intentions connues.
     String normalize(String raw){
