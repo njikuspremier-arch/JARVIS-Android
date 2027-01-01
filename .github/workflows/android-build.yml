@@ -1,4 +1,4 @@
-name: Build JARVIS APK
+name: Build and emulator-smoke-test JARVIS
 on:
   push:
     branches: [ main ]
@@ -23,3 +23,22 @@ jobs:
           name: JARVIS-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
+      - name: Run JARVIS on Android emulator (API 34)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell am start -W -n com.jarvis.offline/.MainActivity
+            sleep 12
+            adb shell dumpsys activity activities | grep -q 'com.jarvis.offline/.MainActivity'
+            adb shell monkey -p com.jarvis.offline 1
+            sleep 5
+            if adb logcat -d -t 3000 | grep -E 'FATAL EXCEPTION|Fatal signal|Process: com.jarvis.offline'; then
+              echo "JARVIS crash detected in emulator"
+              exit 1
+            fi
